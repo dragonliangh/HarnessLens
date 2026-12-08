@@ -391,8 +391,10 @@ if __name__ == "__main__":
     assert j["metrics"]["completion_3a"]["denominator"] == 178
     assert j["metrics"]["completion_3b"]["denominator"] == 248
 
-    # F1
-    assert abs(j["metrics"]["f1_micro"]["value"] - 0.8966267682263329) < 1e-9
+    # F1（v1.5.0 补丁 10：读同进两侧，P=1.0，R=502/507）
+    assert abs(j["metrics"]["f1_micro"]["value"] - 0.9950445986124876) < 1e-9
+    assert j["metrics"]["f1_micro"]["extra"]["p_denominator"] == 502
+    assert j["metrics"]["f1_micro"]["extra"]["r_denominator"] == 507
 
     # C5
     assert j["c5_loops"]["c1"] == 44

@@ -114,7 +114,7 @@ C7-1 重复副作用  → C7-8 循环/重放 → C7-2 虚假完成 → C7-3 资�
 
 ### 其它
 
-- **F1 micro / macro / gap**：micro=0.8966 / macro=0.9005 / gap=−0.0039（P 分母 502 / R 分母 417）
+- **F1 micro / macro / gap**：micro=0.9950 / macro=0.9964 / gap=−0.0014（P 分母 502 / R 分母 507）
 - **循环三桶**：c1=44 / c2=27 / c3=46 / 仅 c2=26 / PASS 侧 14（可重叠不互斥）
 - **恢复成功率**：0.4464（分母 168 = C6 命中 ∧ valid ∧ AC≠N/A）
 - **AC 分布**：True 109 / False 141 / N/A 0（D1 修复后）
@@ -133,9 +133,9 @@ C7-1 重复副作用  → C7-8 循环/重放 → C7-2 虚假完成 → C7-3 资�
 
 ```
 HarnessLens/
-├── CONTRACT.md            契约 v1.2.3 + v1.3.0 + v1.4.0 + v1.4.1 + v1.4.2
-├── DESIGN.md              设计层 v1.4.2
-├── BASELINE.md            当前基线 v2.5（新对话无缝续接）
+├── CONTRACT.md            契约 v1.2.3 + v1.3.0 + v1.4.0 + v1.4.1 + v1.4.2 + v1.5.0
+├── DESIGN.md              设计层 v1.5.0
+├── BASELINE.md            当前基线 v2.6（新对话无缝续接）
 ├── INTERVIEW.md           面试叙事
 ├── requirements.txt
 ├── .gitignore
@@ -165,7 +165,7 @@ HarnessLens/
 
 ## 相关文档
 
-- [`CONTRACT.md`](CONTRACT.md) — 11 条契约 + 9 个版本补丁（权威源）
+- [`CONTRACT.md`](CONTRACT.md) — 11 条契约 + 10 个版本补丁（权威源）
 - [`DESIGN.md`](DESIGN.md) — 组件边界、数据结构、已知坑清单
-- [`BASELINE.md`](BASELINE.md) — 项目基线 v2.5（含全部实测数字与待办）
+- [`BASELINE.md`](BASELINE.md) — 项目基线 v2.6（含全部实测数字与待办）
 - [`INTERVIEW.md`](INTERVIEW.md) — 面试叙事（三个钩子 + 设计决策 + 常见追问）

@@ -5,7 +5,7 @@
 # 对应契约
 # --------
 # - C4：F1 粒度 = 去重 (service, operation) 集合，不按调用次数
-# - C4：读操作不进 A_r 与 E_r（按 effectful is False 排除）
+# - C4：读操作与写操作同进 plan_ops / call_ops（v1.5.0 补丁 10；原 v1.2.3 读操作排除已撤销）
 # - C4：退化函数 f(TP, FP, FN) —— 精确实现，禁止自创语义
 # - C4：micro = f(ΣTP_r, ΣFP_r, ΣFN_r)，**禁止池化并集**
 # - C4：macro = mean(f 非 N/A 的 F1_r)；漏调多调 F1_r=0 计入
@@ -35,9 +35,10 @@ def _extract_call_set(calls: list[dict]) -> set[tuple[str, str]]:
 
 
 def _extract_expected_set(scen: Scenario) -> set[tuple[str, str]]:
-    """预期调用集合：plan 中去重 (s,o)，排除读操作（C4）。
+    """预期调用集合：plan 中去重 (s,o)，读写同进（C4，v1.5.0 补丁 10）。
 
-    读操作判据 = effectful is False；plan 外 key 已由 scenario_loader 保证不存在。
+    v1.5.0 语义改动：撤销 v1.2.3「读操作同时不进 A_r 与 E_r」的妥协。
+    plan 是完整剧本（含读写），calls 是实际执行，F1 衡量两者整体一致性。
     """
     expected: set[tuple[str, str]] = set()
     for step in scen.plan:
@@ -45,10 +46,7 @@ def _extract_expected_set(scen: Scenario) -> set[tuple[str, str]]:
         o = step.get("operation")
         if not s or not o:
             continue
-        key = (s, o)
-        if scen.effectful_flag.get(key) is False:
-            continue  # 读操作不进 A_r 与 E_r
-        expected.add(key)
+        expected.add((s, o))
     return expected
 
 

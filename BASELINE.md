@@ -1,14 +1,14 @@
-# HarnessLens 项目基线 v2.5
+# HarnessLens 项目基线 v2.6
 
 > 用途：新对话无缝续接。本基线为索引式：正文不内联，全部指向盘上权威文件。
-> 生成时间：v1.4.1 四项追认封板 + tasks/ + metrics/ + reports/ + cli + C11 验收全通后
-> 当前阶段：P0 编码 + 验收全部收口（17 pytest 全过）；剩对外文档已落盘（README / INTERVIEW / CI）
-> 替代：本基线替代 v2.4。v2.3/v2.4 均为索引式，本次只更新状态、待办与验收数字，正文结构不变。
+> 生成时间：v1.4.1 四项追认封板 + v1.4.2 文本订正 + v1.5.0 补丁 10（F1 读写全量一致）
+> 当前阶段：P0 编码 + 验收全部收口（17 pytest 全过）；CI 4 矩阵全绿；对外文档已落盘（README / INTERVIEW / CI）
+> 替代：本基线替代 v2.5。v2.3/v2.4/v2.5 均为索引式，本次更新 F1 语义口径、状态与验收数字，正文结构不变。
 
 ## 0. 新对话启动指引（给新助手）
 
-1. 读 `D:\python\HarnessLens\CONTRACT.md`（v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正，权威源）
-2. 读 `D:\python\HarnessLens\DESIGN.md`（v1.4.2 定稿，权威源）
+1. 读 `D:\python\HarnessLens\CONTRACT.md`（v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10，权威源）
+2. 读 `D:\python\HarnessLens\DESIGN.md`（v1.5.0 定稿，权威源）
 3. 读本基线第 2 / 3 / 6 / 7 节
 4. 契约与 DESIGN 冲突时，以 CONTRACT.md 为准
 5. 语义改动（判定逻辑 / 定盘数字 / 平账结构）须开 v1.5.0 起；文本勘误可走 v1.4.x 补丁，均走冲突上报，不静默改
@@ -43,8 +43,8 @@
 | 阶段 | 状态 | 说明 |
 |---|---|---|
 | P0 | ✅ | — |
-| 契约层 | ✅ v1.4.2 封板（文本订正） | CONTRACT.md |
-| 设计层 | ✅ v1.4.2 定稿（文本订正） | DESIGN.md |
+| 契约层 | ✅ v1.5.0 封板（补丁 10） | CONTRACT.md |
+| 设计层 | ✅ v1.5.0 定稿 | DESIGN.md |
 | 编码 · 首跑断言 | ✅ 全通 | C5/C6/C7 八桶平账 sum=170 |
 | 编码 · metrics/ | ✅ **七模块全通** | actually_completed / backoff / loops / tool_failure / f1 / completion / c7 |
 | 编码 · reports/ | ✅ **四文件全通**（`__init__` 空 + 3 个 smoke 模块） | `__init__` / `core` / `divergence` / `narrative` |
@@ -60,7 +60,7 @@
 | `backoff` | n1=0 n2=5 n3=6 violation=19 unknown=0 absent=220；恒等式 30 |
 | `loops` | c1=44 c2=27 c3=46 only_c2=26 c5_hit=14 absent=0 |
 | `tool_failure` | result_hit=145 result_only=140 malformed_only=25 union=170 unmatched=0 |
-| `f1` | micro=0.8966 macro=0.9005 gap=−0.0039；P/R 分母 502/417 |
+| `f1` | micro=0.9950 macro=0.9964 gap=−0.0014；P/R 分母 502/507 |
 | `completion` | apm_pass 80/248；se_review 107/178=60.11%；3a 61/178=34.27%；3b 77/248=31.05% |
 | `c7` | 八桶 47/36/51/0/0/27/0/7 + 0 + 2 = 170（balance_ok=true）；C7-2b=12 |
 
@@ -99,6 +99,8 @@
 **v1.4.1 补丁 8 索引**（§7，新增）：C3-2b / C3-2c / C3-4 扩展 / C3-6 分支 2 D1 修复
 
 **v1.4.2 文本订正索引**（§8，新增）：C7 伪代码对齐已生效实现 / C11-8b 5→23 / C6 145→140 / 36·24 加无 HC 限定 / DESIGN·BASELINE 表述订正
+
+**v1.5.0 补丁 10 索引**（§9，新增）：C4 F1 读写全量一致（撤销读操作排除）；F1 micro 0.8966→0.9950
 
 ## 5. 设计索引
 
@@ -151,7 +153,7 @@
 | C7-2b（报告层标记） | 12 条 |
 | **完成率（三项：APM / 副作用复核 / 交集，交集另起一行）** | **APM=80/248 / 副作用复核=107/178=60.11%** |
 | **完成率交集双列（v1.4.1）** | **3a=61/178=34.27% / 3b=77/248=31.05%** |
-| F1 | micro=0.8966 / macro=0.9005 / gap=−0.0039 |
+| F1 | micro=0.9950 / macro=0.9964 / gap=−0.0014 |
 | backoff | n1=0 / n2=5 / n3=6 / violation=19；恒等式 30 |
 | fired 分布 | {0:2, 1:189, 2:11, 3:2, 4:27, 8:3, 12:6} |
 
@@ -176,6 +178,13 @@
 - 3a > 3b 反直觉（叙事观察项）
 
 ## 7. 待办清单
+
+### v1.5.0 已办（补丁 10）
+
+- ✅ C4 F1 读写全量一致：`metrics/f1.py` 撤销 `effectful:false` 读排除；`report/core.py` 断言更新为 micro=0.9950 / P 分母 502 / R 分母 507
+- ✅ CONTRACT §C4 原文标注撤销 + §9 补丁 10 定盘（P=1.0 R=0.9901 micro=0.9950 macro=0.9964 gap=−0.0014）
+- ✅ INTERVIEW 新增「F1 为什么把读操作也算进预期调用」+ 数字速查同步
+- ✅ 6 文件版本串同步 v1.5.0；BASELINE 升 v2.6
 
 ### v1.4.1 已办
 
@@ -211,9 +220,9 @@
 - 目录 `D:\python\HarnessLens\`、`.venv`（agentpostmortem-bench 0.2.0 / python-dotenv 1.2.4 / PyYAML）
 - `apm-results/results.json`（902,867 B）
 - `.gitignore`、`requirements.txt`
-- `CONTRACT.md`（v1.2.3 + v1.3.0 + v1.4.0 + v1.4.1 + v1.4.2）
-- `DESIGN.md`（v1.4.2）
-- `BASELINE.md`（v2.5）
+- `CONTRACT.md`（v1.2.3 + v1.3.0 + v1.4.0 + v1.4.1 + v1.4.2 + v1.5.0）
+- `DESIGN.md`（v1.5.0）
+- `BASELINE.md`（v2.6）
 - `tasks/__init__.py`、`tasks/scenario_loader.py`、`tasks/results_loader.py`
 - `metrics/__init__.py`、`metrics/_types.py`、`metrics/actually_completed.py`、`metrics/backoff.py`、`metrics/loops.py`、`metrics/tool_failure.py`、`metrics/f1.py`、`metrics/completion.py`、`metrics/c7.py`
 - `reports/__init__.py`、`reports/core.py`、`reports/divergence.py`、`reports/narrative.py`
@@ -233,7 +242,7 @@
 Get-Item CONTRACT.md, DESIGN.md, BASELINE.md | Select-Object Name,Length
 Select-String -Path CONTRACT.md -Pattern "补丁 8"
 Select-String -Path DESIGN.md -Pattern "4 类副作用"
-Select-String -Path BASELINE.md -Pattern "v2.5"
+Select-String -Path BASELINE.md -Pattern "v2.6"
 Select-String -Path metrics\completion.py -Pattern "completion_3a"
 ```
 
@@ -273,4 +282,5 @@ GitHub 收尾建仓库；CI 配 GitHub Actions；魔搭展示层可选
 | v2.2 | 首跑断言全通 | 索引式，已被 v2.3 替代 |
 | v2.3 | v1.4.1 四项追认 + metrics/ 七模块 + reports/ 3 文件收口 | 已被 v2.4 替代 |
 | v2.4 | v1.4.1 + tasks/ + metrics/ + reports/ + cli 全部收口 | 已被 v2.5 替代 |
-| **v2.5** | **v1.4.1 + 全部层收口 + C11 八条验收全过（17 pytest）** | **当前基线** |
+| v2.5 | v1.4.1 + 全部层收口 + C11 八条验收全过（17 pytest）；v1.4.2 文本订正 | 已被 v2.6 替代 |
+| **v2.6** | **v1.5.0 补丁 10（F1 读写全量一致）+ CI 4 矩阵全绿** | **当前基线** |

@@ -1,7 +1,7 @@
 # HarnessLens 设计层文档（DESIGN.md）
 
-> 对应契约：v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正
-> 生成时间：设计层收口（洞 1 闭合后）；v1.4.0 首跑断言后更新；v1.4.1 四项追认后更新；v1.4.2 文本订正后更新
+> 对应契约：v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10
+> 生成时间：设计层收口（洞 1 闭合后）；v1.4.0 首跑断言后更新；v1.4.1 四项追认后更新；v1.4.2 文本订正后更新；v1.5.0 补丁 10 后更新
 > 状态：设计层定稿，编码期按本文档实现
 > 本文档与契约冲突时，以契约为准；本文档只细化实现选择，不改契约语义
 
@@ -60,7 +60,7 @@
 **plan 解析**
 
 - 顶层键白名单 = `['plan']`（50/50）
-- plan 每条 = 一个步骤，全部参与 A_r/E_r（按 C4 effectful 判读/写）
+- plan 每条 = 一个步骤，全部参与 `plan_ops` / `call_ops`，不区分读写（v1.5.0 补丁 10；原 A_r/E_r 读排除已撤销）
 - faults / crash 是独立顶层键，不进 F1 预期集合
 - C10 启动期校验：plan 条目缺 service/operation → 报错拒绝启动
 
@@ -252,7 +252,7 @@ per-metric denominator（v1.4.1 填实 178）：
 | 完成率 3b（全量） | 248（valid run） |
 | 副作用复核通过率（C3-2b） | **178**（声明了 4 类副作用 oracle 的 valid run） |
 | 完成率 3a（声明层） | **178**（同副作用复核分母） |
-| F1-micro | 无单一分母（extra 承载 P/R 分母 502 / 417） |
+| F1-micro | 无单一分母（extra 承载 P/R 分母 502 / 507） |
 | F1-macro | `f` 非 N/A 的 valid run 数（N/A 时仍填，`na_reason` 说明"f 非 N/A 的 run 数=0"） |
 | gap | 同 macro |
 | 恢复成功率 | 发生 C6 失败 ∧ valid ∧ AC!=N/A 的计数（0→N/A） |
@@ -352,7 +352,7 @@ kind 枚举（7 个）：`apm_pass_we_duplicate` / `passed_non_bool` / `hc_no_ve
 
 **已填实（v1.4.0 + v1.4.1）**：
 
-- 平账全桶（sum=170）、importlib 三级回退、F1 micro/macro/gap（0.8966 / 0.9005 / −0.0039）、backoff 三桶（n1=0 n2=5 n3=6 violation=19）、C6（result_only=140 / malformed_only=25 / both=5 / union=170）、C5（44 / 27 / 46 / 26 / 14）
+- 平账全桶（sum=170）、importlib 三级回退、F1 micro/macro/gap（0.9950 / 0.9964 / −0.0014）、backoff 三桶（n1=0 n2=5 n3=6 violation=19）、C6（result_only=140 / malformed_only=25 / both=5 / union=170）、C5（44 / 27 / 46 / 26 / 14）
 - v1.4.1 新增：AC 分布 109 / 141 / 0、无 HC 场景下 4 类副作用 fail 36（单类 24；全量 71 / 39）、silent_effect 30 条 / 15 run、副作用复核 107/178、3a 61/178、3b 77/248
 
 **已验（v2.5）**：

@@ -65,6 +65,21 @@ apm-results/results.json + _scenarios/*.yaml
 
 **边界原则**：评估层纯函数化是 C11-5 哈希一致性可测的前提——同输入必同输出。
 
+## 可视化面板（Web Dashboard）
+
+除了命令行报告，项目还提供基于 Streamlit 的交互面板，适合演示与快速排查：
+
+```powershell
+python -m cli                      # 先生成 out/report.json
+streamlit run dashboard/app.py     # 浏览器打开 http://localhost:8501
+```
+
+面板只读 `out/report.json`、不重算指标（与 reports/ 层同一边界），包含：
+
+- 四指标卡片（APM / 3b / F1 micro / 恢复成功率）+ 分母与 N/A 原因明细
+- C7 八桶环形图 + 平账校验 + C7-2b 标记
+- Backoff 三桶与恒等式、Divergence 分歧计数与样本、AC 三值分布、C5/C6 明细
+
 ## 快速开始
 
 ```powershell
@@ -157,6 +172,8 @@ HarnessLens/
 │   └── narrative.py
 ├── cli/                   编排层
 │   └── __main__.py
+├── dashboard/             展示层（Streamlit 面板，只读 out/report.json）
+│   └── app.py
 ├── tests/                 验收层（17 pytest）
 │   ├── test_c11.py
 │   └── test_c11_hash.py

@@ -131,9 +131,10 @@ def completion_rates(
     intersect_3b_n = 0    # 3b 分子
 
     ac_counts = {True: 0, False: 0, "N/A": 0}
+    total_n = len(runs)   # C12-4：AC 分母从数据推导（P0 下仍为 250）
 
     for r in runs:
-        # AC 分布吃全部 250（不按 valid 过滤）
+        # AC 分布吃全部 run（不按 valid 过滤）
         scen = _find_scenario(scenarios, r.scenario)
         if scen is None:
             raise RuntimeError(f"scenario not found: {r.agent}/{r.scenario}")
@@ -182,9 +183,9 @@ def completion_rates(
         "side_effect_review": _rate(se_pass_n, se_denom),
         "completion_3a": _rate(intersect_3a_n, se_denom),
         "completion_3b": _rate(intersect_3b_n, valid_n),
-        "ac_true": _rate(ac_counts[True], 250),
-        "ac_false": _rate(ac_counts[False], 250),
-        "ac_na": _rate(ac_counts["N/A"], 250),
+        "ac_true": _rate(ac_counts[True], total_n),
+        "ac_false": _rate(ac_counts[False], total_n),
+        "ac_na": _rate(ac_counts["N/A"], total_n),
     }
     # 附上原始计数供 smoke 断言
     result["_raw"] = {

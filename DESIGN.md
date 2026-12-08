@@ -1,6 +1,6 @@
 # HarnessLens 设计层文档（DESIGN.md）
 
-> 对应契约：v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10
+> 对应契约：v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10 + v2.0.0-P1 补丁 11（P1 接入层）
 > 生成时间：设计层收口（洞 1 闭合后）；v1.4.0 首跑断言后更新；v1.4.1 四项追认后更新；v1.4.2 文本订正后更新；v1.5.0 补丁 10 后更新
 > 状态：设计层定稿，编码期按本文档实现
 > 本文档与契约冲突时，以契约为准；本文档只细化实现选择，不改契约语义
@@ -362,3 +362,46 @@ kind 枚举（7 个）：`apm_pass_we_duplicate` / `passed_non_bool` / `hc_no_ve
 **仍待办（不属于静态首跑，需重跑 apm）**：
 
 - **OBS-20261205-01**：`[C]` 段 orphan 明细 print 11 行但计数 12（疑缓冲吞行），下次重跑前查。不影响平账。
+
+---
+
+## 12. P1 接入层（v2.0.0-P1 补丁 11）
+
+### 12.1 边界
+
+- `p1/run_glm.py` 是**唯一**新增的 P1 代码入口，只做 `.env` 读取、APM CLI 调用、结果合并；不实现 `Agent` Protocol，不造世界模型。
+- APM 仍是唯一 runner：Toolbox / ledger / sims / faults / oracles 全部复用，保证 P0 与 P1 同一把尺子。
+- `metrics/` 与 `reports/` 不感知模型存在；只通过 `profile` 决定校验与文案。
+
+### 12.2 数据流
+
+```text
+.env (GLM_API_KEY / GLM_BASE_URL)
+  → p1/run_glm.py
+  → apm run --scenario <sid> --model glm-4-flash --trials N
+      → <out>/.parts/<sid>/results.json        （APM 原生 schema）
+  → merge：summarize(runs) + summarize_reliability(runs, N)
+      → <out>/results.json                     （与 P0 同构）
+  → tasks.results_loader.load(profile=P1_MODEL)
+  → reports/core.py + reports/divergence.py     （narrative 不适用于 P1）
+```
+
+### 12.3 合并与续跑规则
+
+- 每个场景一个 part 目录；part 存在且 `len(runs)==N`、agent 匹配、trial 完整则跳过（断点续跑）。
+- 429 / `1305` / “访问量过大”按指数退避重试同一场景；非限流错误立即失败，不静默跳过。
+- 合并后的 `generated_at` 固定 `"0"`，`schema_version` / `tool` 取自 APM；`summary.reliability` 仅 `N>1` 时挂载。
+- agent 名固定为 `model:<model>`，不伪造五 Agent。
+
+### 12.4 报告动态化（C12-4）
+
+- `metadata.scenarios_total = len(distinct scenario)`；`metadata.profile` 透传。
+- `backoff.identity_total = len(runs) - absent`；P0 下等价于旧的 30。
+- C7 说明文案、C7-2b 举例、backoff 违规分布、AC 分母按 profile 分支；P1 不出现 P0 的 47 / 12 / 19/25 / 250 等定盘数字。
+- `notes` 按 profile 选脚注；P1 不写死 178 / 248 / 34.27% / 31.05%。
+
+### 12.5 测试边界
+
+- `tests/p1/test_profile.py`：P1 结构校验（单 agent、50×N、trial 覆盖、默认 P0 拒绝 model agent）。
+- C11-5 双跑哈希仅对 P0；P1 不做字节级复现断言。
+- `pytest tests/` 默认仍跑 P0；P1 结果只在 `--profile P1_MODEL` 下进入报告。

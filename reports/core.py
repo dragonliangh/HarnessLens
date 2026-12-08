@@ -30,7 +30,11 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from tasks.results_loader import RunView
+from tasks.results_loader import (
+    PROFILE_P0_REFERENCE,
+    PROFILE_P1_MODEL,
+    RunView,
+)
 from tasks.scenario_loader import Scenario
 from metrics._types import MetricResult
 from metrics.completion import completion_rates
@@ -57,6 +61,17 @@ FOOTNOTE_C7_6 = (
 FOOTNOTE_RECOVERY = (
     "注：恢复成功率的分母 = C6 命中 ∧ valid ∧ AC != N/A；"
     "metrics/ 缺 recovery.py，本项由 reports/core.py 按 C3-5 字面临时计算。"
+)
+
+# P1（单真实模型）脚注：不写死任何 P0 定盘数字（C12-4）
+FOOTNOTE_3A_3B_P1 = (
+    "注：3a 分母（声明了副作用 oracle 的 valid run）与 3b 分母（全部 valid run）"
+    "口径不同，具体见上表；两者不可直接比较。"
+)
+
+FOOTNOTE_C7_6_P1 = (
+    "注：C7-6 为链序截走型空桶时，其根因为 plan 外操作被 C7-2 前置截走，"
+    "不是判据漏检；具体条数以当前 runs 计算为准。"
 )
 
 
@@ -124,8 +139,9 @@ def _mr_to_dict(mr: MetricResult) -> dict[str, Any]:
 def build_core_report(
     runs: list[RunView],
     scenarios: dict[str, Scenario],
+    profile: str = PROFILE_P0_REFERENCE,
 ) -> dict[str, Any]:
-    """返回 {json: dict, markdown: str}。"""
+    """返回 {json: dict, markdown: str}。P1 下所有分母从 runs 动态推导（C12-4）。"""
 
     # ---- 从 metrics/ 调用（不重算指标） ----
     comp = completion_rates(runs, scenarios)
@@ -141,13 +157,15 @@ def build_core_report(
     ac_counts = raw["ac_counts"]
 
     # ---- JSON 部分 ----
+    n_scenarios = len({r.scenario for r in runs})
     metadata = {
-        "scenarios_total": 50,
+        "scenarios_total": n_scenarios,
         "task_source": "APM-0.2.0",
         "cli_listed": 49,
         "runs_total": len(runs),
         "valid_runs": raw["valid_n"],
         "invalid_runs": len(runs) - raw["valid_n"],
+        "profile": profile,
     }
 
     metrics_section = {
@@ -194,7 +212,12 @@ def build_core_report(
         "violation": backoff["violation"],
         "unknown": backoff["unknown"],
         "absent": backoff["absent"],
-        "identity_ok": (backoff["n1"] + backoff["n2"] + backoff["n3"] + backoff["violation"]) == 30,
+        # C12-4：恒等式基数从数据推导（P0 下 250-220=30，与旧口径一致）
+        "identity_total": len(runs) - backoff["absent"],
+        "identity_ok": (
+            backoff["n1"] + backoff["n2"] + backoff["n3"] + backoff["violation"]
+            == len(runs) - backoff["absent"]
+        ),
     }
 
     # C3-2a 违规分布（按 agent），由 metrics/backoff 聚合，报告层只消费
@@ -207,7 +230,10 @@ def build_core_report(
         "total": sum(ac_counts.values()),
     }
 
-    notes = [FOOTNOTE_3A_3B, FOOTNOTE_C7_6, FOOTNOTE_RECOVERY]
+    if profile == PROFILE_P0_REFERENCE:
+        notes = [FOOTNOTE_3A_3B, FOOTNOTE_C7_6, FOOTNOTE_RECOVERY]
+    else:
+        notes = [FOOTNOTE_3A_3B_P1, FOOTNOTE_C7_6_P1, FOOTNOTE_RECOVERY]
 
     json_out = {
         "metadata": metadata,
@@ -232,7 +258,9 @@ def build_core_report(
     lines.append(f"| CLI 列出 | {metadata['cli_listed']}（已知偏差，以 YAML / runs[] 为准）|")
     lines.append(f"| 总 run 数 | {metadata['runs_total']} |")
     lines.append(f"| valid run | {metadata['valid_runs']} |")
-    lines.append(f"| invalid run | {metadata['invalid_runs']}（naive S006 / S028，不进任何分母）|")
+    lines.append(f"| invalid run | {metadata['invalid_runs']}"
+                 + ("（naive S006 / S028，不进任何分母）|" if profile == PROFILE_P0_REFERENCE
+                    else "（不进任何分母）|"))
     lines.append("")
 
     lines.append("## 四指标\n")
@@ -255,7 +283,7 @@ def build_core_report(
     lines.append(_fmt_mr("F1 gap", f1["gap"]))
     lines.append(_fmt_mr("恢复成功率", recovery))
     lines.append("")
-    lines.append(f"> {FOOTNOTE_3A_3B}")
+    lines.append(f"> {FOOTNOTE_3A_3B if profile == PROFILE_P0_REFERENCE else FOOTNOTE_3A_3B_P1}")
     lines.append("")
 
     denom_168 = sum(1 for r in runs if r.passed is False and r.valid)
@@ -283,24 +311,54 @@ def build_core_report(
     lines.append(f"平账 {'✅ OK' if c7['balance_ok'] else '❌ MISMATCH'}；sum = {c7['total']} / expect {c7['expected_total']}\n")
     lines.append("| 桶 | 数量 | 说明 |")
     lines.append("|---|---|---|")
-    lines.append(f"| C7-1 重复副作用 | {c7['buckets']['C7-1']} | orphan 修复后 47 |")
-    lines.append(f"| C7-8 循环/重放 | {c7['buckets']['C7-8']} | c1 宽口径追认 |")
-    lines.append(f"| C7-2 虚假完成 | {c7['buckets']['C7-2']} | 含 C7-2b 子分类 12 条 |")
-    lines.append(f"| C7-3 资源失控 | {c7['buckets']['C7-3']} | 真空桶 |")
-    lines.append(f"| C7-4 未恢复 | {c7['buckets']['C7-4']} | D1 修复后仍 0（前序桶遮蔽）|")
-    lines.append(f"| C7-5 输入校验 | {c7['buckets']['C7-5']} | — |")
-    lines.append(f"| C7-6 工具选择错误 | {c7['buckets']['C7-6']} | 链序截走型空桶 |")
-    lines.append(f"| C7-7 规划错误 | {c7['buckets']['C7-7']} | 兜底 |")
+    if profile == PROFILE_P0_REFERENCE:
+        c7_notes = {
+            "C7-1": "orphan 修复后 47",
+            "C7-8": "c1 宽口径追认",
+            "C7-2": f"含 C7-2b 子分类 {c7['c7_2b']} 条",
+            "C7-3": "真空桶",
+            "C7-4": "D1 修复后仍 0（前序桶遮蔽）",
+            "C7-5": "—",
+            "C7-6": "链序截走型空桶",
+            "C7-7": "兜底",
+        }
+    else:
+        c7_notes = {
+            "C7-1": "重复副作用",
+            "C7-8": "循环/重放",
+            "C7-2": f"含 C7-2b 子分类 {c7['c7_2b']} 条",
+            "C7-3": "资源失控",
+            "C7-4": "未恢复",
+            "C7-5": "输入校验",
+            "C7-6": "工具选择错误",
+            "C7-7": "规划错误",
+        }
+    lines.append(f"| C7-1 重复副作用 | {c7['buckets']['C7-1']} | {c7_notes['C7-1']} |")
+    lines.append(f"| C7-8 循环/重放 | {c7['buckets']['C7-8']} | {c7_notes['C7-8']} |")
+    lines.append(f"| C7-2 虚假完成 | {c7['buckets']['C7-2']} | {c7_notes['C7-2']} |")
+    lines.append(f"| C7-3 资源失控 | {c7['buckets']['C7-3']} | {c7_notes['C7-3']} |")
+    lines.append(f"| C7-4 未恢复 | {c7['buckets']['C7-4']} | {c7_notes['C7-4']} |")
+    lines.append(f"| C7-5 输入校验 | {c7['buckets']['C7-5']} | {c7_notes['C7-5']} |")
+    lines.append(f"| C7-6 工具选择错误 | {c7['buckets']['C7-6']} | {c7_notes['C7-6']} |")
+    lines.append(f"| C7-7 规划错误 | {c7['buckets']['C7-7']} | {c7_notes['C7-7']} |")
     lines.append(f"| 不可归因 | {c7['buckets'][UNATTRIBUTED]} | — |")
-    lines.append(f"| invalid | {c7['buckets'][INVALID]} | naive S006 / S028 |")
+    lines.append(f"| invalid | {c7['buckets'][INVALID]} |"
+                 + (" naive S006 / S028 |" if profile == PROFILE_P0_REFERENCE else " — |"))
     lines.append("")
-    lines.append(f"> {FOOTNOTE_C7_6}")
+    lines.append(f"> {FOOTNOTE_C7_6 if profile == PROFILE_P0_REFERENCE else FOOTNOTE_C7_6_P1}")
     lines.append("")
-    lines.append(f"**C7-2b（报告层标记，不进平账）**：{c7['c7_2b']} 条——plan 外操作导致的虚假完成（S009/S032/S048 × naive/retrying/idempotent/durable）。根因是工具选择错误，被 C7-2 前置截走。")
+    if profile == PROFILE_P0_REFERENCE:
+        lines.append(f"**C7-2b（报告层标记，不进平账）**：{c7['c7_2b']} 条——plan 外操作导致的虚假完成（S009/S032/S048 × naive/retrying/idempotent/durable）。根因是工具选择错误，被 C7-2 前置截走。")
+    else:
+        lines.append(f"**C7-2b（报告层标记，不进平账）**：{c7['c7_2b']} 条——plan 外操作导致的虚假完成，根因是工具选择错误，被 C7-2 前置截走。")
     lines.append("")
 
     lines.append("## backoff 三桶\n")
-    lines.append(f"恒等式 {'✅ OK' if backoff_section['identity_ok'] else '❌ MISMATCH'}：n1 + n2 + n3 + violation = 30；违规率分母 = n3 + violation = 25\n")
+    lines.append(
+        f"恒等式 {'✅ OK' if backoff_section['identity_ok'] else '❌ MISMATCH'}："
+        f"n1 + n2 + n3 + violation = {backoff_section['identity_total']}；"
+        f"违规率分母 = n3 + violation = {backoff['n3'] + backoff['violation']}\n"
+    )
     lines.append("| 桶 | 数量 |")
     lines.append("|---|---|")
     lines.append(f"| n1（未被限流）| {backoff['n1']} |")
@@ -313,17 +371,32 @@ def build_core_report(
     lines.append("### 违规分布（按 agent）\n")
     lines.append("| Agent | 违规 | 合规 n3 | n2 未重试 | 违规率 |")
     lines.append("|---|---|---|---|---|")
-    for agent in ("naive", "retrying", "idempotent", "durable", "careful"):
+    if profile == PROFILE_P0_REFERENCE:
+        agent_rows = ["naive", "retrying", "idempotent", "durable", "careful"]
+    else:
+        agent_rows = sorted({r.agent for r in runs})
+    merged_v = 0
+    merged_den = 0
+    for agent in agent_rows:
         d = by_agent_backoff.get(agent, {"violation": 0, "n3": 0, "n2": 0})
         v, n3, n2 = d["violation"], d["n3"], d["n2"]
         denom_agent = n3 + v
+        merged_v += v
+        merged_den += denom_agent
         rate = f"{v}/{denom_agent}" if denom_agent > 0 else "—"
         lines.append(f"| {agent} | {v} | {n3} | {n2} | {rate} |")
     lines.append("")
-    lines.append("> 注：违规率分母 = n3 + violation，不含 n2（未重试不算违规，C3-2a 产品约定）。合并 19/25 = 76% 只作校验，不作 headline。")
+    merged_rate = (
+        f"{merged_v}/{merged_den}" + (f" = {merged_v / merged_den:.0%}" if merged_den else "")
+        if merged_den else "—"
+    )
+    lines.append(
+        f"> 注：违规率分母 = n3 + violation，不含 n2（未重试不算违规，C3-2a 产品约定）。"
+        f"合并 {merged_rate} 只作校验，不作 headline。"
+    )
     lines.append("")
 
-    lines.append("## AC 分布（独立诊断，分母 250）\n")
+    lines.append(f"## AC 分布（独立诊断，分母 {len(runs)}）\n")
     lines.append("| 项 | 数量 |")
     lines.append("|---|---|")
     lines.append(f"| True | {ac_section['true']} |")

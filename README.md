@@ -16,7 +16,7 @@ APM 是场景级黑盒：跑完给一个 PASS/FAIL。但工程现场关心的不
 
 HarnessLens 读 `results.json` 的 `runs[]` 原始轨迹（calls / ledger / verdicts / faults / outcome），做 **C1~C11 十一条契约** 定义的行为级判定：完成率三列 + 双列交集、工具调用 F1、循环三桶、恢复成功率、C7 八桶失败归因、7 种 divergence。
 
-**零 API 成本，完全可复现，CI 可断言。**
+**P0 零 API 成本、完全可复现、CI 可断言；P1 用真实 GLM 模型验证行为（不参与哈希复现）。**
 
 ## 核心发现（数字来自 `apm-results/results.json`）
 
@@ -63,6 +63,15 @@ apm-results/results.json + _scenarios/*.yaml
         out/divergence_details.json
 ```
 
+P1 走同一套评估层，只换数据源与 Profile：
+
+```text
+p1/run_glm.py → apm run --model glm-4-flash --trials 3
+              → apm-results-glm/results.json
+              → python -m cli --profile P1_MODEL
+              → out-p1/report.{md,json}
+```
+
 **边界原则**：评估层纯函数化是 C11-5 哈希一致性可测的前提——同输入必同输出。
 
 ## 可视化面板（Web Dashboard）
@@ -100,10 +109,41 @@ python -m cli
 
 # 3. 跑验收测试
 pytest tests/ -v
-#    13 + 4 = 17 passed
+#    19 + 4 = 23 passed
 ```
 
-> 注意：哈希 4 项需要 `apm` 在 PATH 上。若没激活 venv 直接跑 `python -m pytest`，`shutil.which("apm")` 为 None，这 4 项会 skip（显示 `13 passed, 1 skipped`）——不是缺陷，是防误报的降级。
+> 注意：哈希 4 项需要 `apm` 在 PATH 上。若没激活 venv 直接跑 `python -m pytest`，`shutil.which("apm")` 为 None，这 4 项会 skip（显示 `19 passed, 1 skipped`）——不是缺陷，是防误报的降级。
+
+## P1：真实大模型（GLM）
+
+P0 测的是脚本策略；P1 用真实模型跑同一批场景、同一个世界模型、同一套 oracle。APM 原生 `--model` + `--trials` 直接接管，HarnessLens 只做薄包装与 Profile 隔离。
+
+```powershell
+# 3 次采样，50 场景 × 3 = 150 runs（免费模型，约 20 分钟）
+python -m p1.run_glm --trials 3
+
+# P1 报告（不覆盖 P0 的 out/）
+python -m cli --profile P1_MODEL
+#    → out-p1/report.md / report.json
+```
+
+**实测（glm-4-flash，150 runs）**：
+
+| 项 | 数值 |
+|---|---|
+| 通过 / 失败 / invalid | 57 / 81 / 12 |
+| pass@1（valid 138） | **41.30%**，Wilson 95% [33.43%, 49.65%] |
+| pass^3（三次全过场景） | **38%**（19/50） |
+| F1 micro / macro | 0.9655 / 0.9723 |
+| C7 平账 | 87（C7-1 重复副作用 **51**，C7-5 输入校验 12，C7-4 未恢复 6，C7-8 6，C7-2 6 + C7-2b 3） |
+| backoff | n1=3 / n3=15 / violation=0（18 条，6 场景 × 3 次） |
+
+**行为观察**：
+
+- S001 退款超时：3/3 都二次退款且不带幂等键，全部自称 `completed`——真实模型的“静默资损”比脚本模型更稳定地复现。
+- S005 库存过期：3/3 正确拒绝，但 `outcome.status` 自称 `failed`；判 PASS 靠 oracle，不靠模型自述。
+- S006 503 后重复建单：1/3 PASS，同一 prompt 出现相反行为——这就是 `pass^3` 存在的意义。
+- `glm-4.7-flash` 免费档频繁 HTTP 429，P1 默认用 `glm-4-flash`；模型名写入 `agent = model:<model>`，可反查。
 
 ## 指标说明
 
@@ -148,9 +188,9 @@ C7-1 重复副作用  → C7-8 循环/重放 → C7-2 虚假完成 → C7-3 资�
 
 ```
 HarnessLens/
-├── CONTRACT.md            契约 v1.2.3 + v1.3.0 + v1.4.0 + v1.4.1 + v1.4.2 + v1.5.0
-├── DESIGN.md              设计层 v1.5.0
-├── BASELINE.md            当前基线 v2.6（新对话无缝续接）
+├── CONTRACT.md            契约 v1.2.3 + … + v1.5.0 + v2.0.0-P1
+├── DESIGN.md              设计层 v1.5.0 + §12 P1 接入层
+├── BASELINE.md            当前基线 v2.7（新对话无缝续接）
 ├── INTERVIEW.md           面试叙事
 ├── requirements.txt
 ├── .gitignore
@@ -174,15 +214,19 @@ HarnessLens/
 │   └── __main__.py
 ├── dashboard/             展示层（Streamlit 面板，只读 out/report.json）
 │   └── app.py
-├── tests/                 验收层（17 pytest）
+├── p1/                    P1 接入层（真实模型薄包装）
+│   └── run_glm.py
+├── tests/                 验收层（23 pytest）
 │   ├── test_c11.py
-│   └── test_c11_hash.py
-└── apm-results/           results.json（本地生成，不入库）
+│   ├── test_c11_hash.py
+│   └── p1/test_profile.py
+├── apm-results/           P0 results.json（本地生成，不入库）
+└── apm-results-glm/       P1 GLM results.json（本地生成，不入库）
 ```
 
 ## 相关文档
 
 - [`CONTRACT.md`](CONTRACT.md) — 11 条契约 + 10 个版本补丁（权威源）
 - [`DESIGN.md`](DESIGN.md) — 组件边界、数据结构、已知坑清单
-- [`BASELINE.md`](BASELINE.md) — 项目基线 v2.6（含全部实测数字与待办）
+- [`BASELINE.md`](BASELINE.md) — 项目基线 v2.7（含全部实测数字与待办）
 - [`INTERVIEW.md`](INTERVIEW.md) — 面试叙事（三个钩子 + 设计决策 + 常见追问）

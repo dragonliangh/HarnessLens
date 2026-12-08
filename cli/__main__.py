@@ -36,7 +36,11 @@ import sys
 from pathlib import Path
 
 from tasks.scenario_loader import load as load_scen
-from tasks.results_loader import load as load_runs
+from tasks.results_loader import (
+    PROFILE_P0_REFERENCE,
+    PROFILE_P1_MODEL,
+    load as load_runs,
+)
 from reports.core import build_core_report
 from reports.divergence import build_divergence_report
 from reports.narrative import build_narrative_report
@@ -88,32 +92,49 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--out",
-        default="out",
-        help="输出目录，默认 out/",
+        default=None,
+        help="输出目录；默认 out/（P0）或 out-p1/（P1）",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=[PROFILE_P0_REFERENCE, PROFILE_P1_MODEL],
+        default=PROFILE_P0_REFERENCE,
+        help="数据 Profile：P0_REFERENCE（五参考 Agent 基线）/ P1_MODEL（单真实模型 × N）",
     )
     args = parser.parse_args(argv)
+
+    if args.out is None:
+        args.out = "out" if args.profile == PROFILE_P0_REFERENCE else "out-p1"
 
     # ---- 串联四层 ----
     try:
         scenarios, via_s = load_scen()
-        runs, results_path = load_runs()
+        runs, results_path = load_runs(args.profile)
     except Exception as e:
         print(f"[ERROR] load failed: {e}", file=sys.stderr)
         return 2
 
-    # C11-4：五元齐全 + scenario 50（scenario_loader / results_loader 已断言，
-    # 此处再验一次作为 C11 验收的可执行体）
+    # C11-4：场景 50（scenario_loader / results_loader 已断言，此处再验一次）
     if len(scenarios) != 50:
         print(f"[ERROR] C11-4: scenarios = {len(scenarios)} != 50", file=sys.stderr)
         return 2
-    if len(runs) != 250:
-        print(f"[ERROR] runs = {len(runs)} != 250", file=sys.stderr)
-        return 2
+    if args.profile == PROFILE_P0_REFERENCE:
+        if len(runs) != 250:
+            print(f"[ERROR] runs = {len(runs)} != 250", file=sys.stderr)
+            return 2
+    else:
+        if len(runs) % 50 != 0 or len(runs) < 50:
+            print(f"[ERROR] P1 runs = {len(runs)} 不是 50*N", file=sys.stderr)
+            return 2
 
     try:
-        core = build_core_report(runs, scenarios)
+        core = build_core_report(runs, scenarios, profile=args.profile)
         divergence = build_divergence_report(runs, scenarios)
-        narrative = build_narrative_report(runs, scenarios)
+        narrative = (
+            build_narrative_report(runs, scenarios)
+            if args.profile == PROFILE_P0_REFERENCE
+            else None
+        )
     except Exception as e:
         print(f"[ERROR] report build failed: {e}", file=sys.stderr)
         return 2
@@ -123,13 +144,9 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---- Markdown ----
     if args.format in ("markdown", "both"):
-        md = (
-            core["markdown"]
-            + "\n\n---\n\n"
-            + divergence["markdown"]
-            + "\n\n---\n\n"
-            + narrative["markdown"]
-        )
+        md = core["markdown"] + "\n\n---\n\n" + divergence["markdown"]
+        if narrative is not None:
+            md += "\n\n---\n\n" + narrative["markdown"]
         (out_dir / "report.md").write_text(md, encoding="utf-8")
 
     # ---- JSON ----

@@ -45,7 +45,12 @@ class ResultsLoadError(Exception):
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-EXPECTED_RUNS_TOTAL      = 250      # 50 场景 × 5 Agent
+# C12-2：数据 Profile。P0 是五参考 Agent 基线，P1 是单真实模型 × N 次采样。
+PROFILE_P0_REFERENCE = "P0_REFERENCE"
+PROFILE_P1_MODEL = "P1_MODEL"
+VALID_PROFILES = frozenset({PROFILE_P0_REFERENCE, PROFILE_P1_MODEL})
+
+EXPECTED_RUNS_TOTAL      = 250      # 50 场景 × 5 Agent（仅 P0）
 EXPECTED_SCENARIO_COUNT  = 50       # C2
 EXPECTED_AGENTS          = frozenset(
     {"naive", "retrying", "idempotent", "durable", "careful"}  # C1
@@ -62,13 +67,14 @@ EXPECTED_ORACLE_WITH_COLON = 25     # 用户实测 / DESIGN §9 坑 1
 # 路径解析（项目内固定路径，非包资源，不做三级回退）
 # ---------------------------------------------------------------------------
 
-def resolve_results_path() -> Path:
-    """定位 apm-results/results.json。
-
-    与 scenario_loader 不同：results.json 是项目内产出文件，不是 pip 包资源，
-    不需要 importlib 三级回退。固定相对项目根解析。
-    """
-    path = PROJECT_ROOT / "apm-results" / "results.json"
+def resolve_results_path(profile: str = PROFILE_P0_REFERENCE) -> Path:
+    """定位结果文件。P0 固定 apm-results/，P1 固定 apm-results-glm/（C12-2）。"""
+    if profile == PROFILE_P1_MODEL:
+        path = PROJECT_ROOT / "apm-results-glm" / "results.json"
+    elif profile == PROFILE_P0_REFERENCE:
+        path = PROJECT_ROOT / "apm-results" / "results.json"
+    else:
+        raise ResultsLoadError(f"unknown profile: {profile}")
     if not path.is_file():
         raise ResultsLoadError(f"results.json not found at {path}")
     return path
@@ -196,14 +202,94 @@ class RunView:
 # 加载
 # ---------------------------------------------------------------------------
 
-def load_all(path: Path) -> list[RunView]:
-    """读 results.json，返回 list[RunView]。
+def _validate_p0(runs: list[RunView]) -> None:
+    # C1：五 Agent 断言
+    actual_agents = {r.agent for r in runs}
+    if actual_agents != EXPECTED_AGENTS:
+        raise ResultsLoadError(
+            f"C1 violation: agents {sorted(actual_agents)} != "
+            f"expected {sorted(EXPECTED_AGENTS)}"
+        )
 
-    C1 校验：set(agents) == 五元
-    C2 校验：去重场景数 == 50
+    # C2：场景去重断言
+    actual_scenarios = {r.scenario for r in runs}
+    if len(actual_scenarios) != EXPECTED_SCENARIO_COUNT:
+        raise ResultsLoadError(
+            f"C2 violation: expected {EXPECTED_SCENARIO_COUNT} "
+            f"distinct scenarios, got {len(actual_scenarios)}"
+        )
+
+
+def _validate_p1(runs: list[RunView]) -> None:
+    """C12-2：单真实模型，50 场景 × N 次，每场景 trial 必须覆盖 1..N。"""
+    if not runs:
+        raise ResultsLoadError("C12-2 violation: P1_MODEL has no runs")
+
+    actual_agents = {r.agent for r in runs}
+    if len(actual_agents) != 1:
+        raise ResultsLoadError(
+            f"C12-2 violation: P1_MODEL expects exactly one agent, got "
+            f"{sorted(actual_agents)}"
+        )
+    agent = next(iter(actual_agents))
+    if not agent.startswith("model:"):
+        raise ResultsLoadError(
+            f"C12-2 violation: P1_MODEL agent must be 'model:<name>', got {agent!r}"
+        )
+
+    by_scenario: dict[str, list[RunView]] = {}
+    for r in runs:
+        by_scenario.setdefault(r.scenario, []).append(r)
+    if len(by_scenario) != EXPECTED_SCENARIO_COUNT:
+        raise ResultsLoadError(
+            f"C2 violation: expected {EXPECTED_SCENARIO_COUNT} distinct scenarios, "
+            f"got {len(by_scenario)}"
+        )
+
+    trials_seen = {r.raw.get("trial") for r in runs}
+    if trials_seen == {None}:
+        trials = 1
+    elif None in trials_seen:
+        raise ResultsLoadError(
+            "C12-2 violation: mixed trial field (some runs have trial, some don't)"
+        )
+    else:
+        trials = max(int(t) for t in trials_seen)
+        if trials_seen != set(range(1, trials + 1)):
+            raise ResultsLoadError(
+                f"C12-2 violation: trial values {sorted(trials_seen)} are not 1..{trials}"
+            )
+
+    for scenario, items in by_scenario.items():
+        if len(items) != trials:
+            raise ResultsLoadError(
+                f"C12-2 violation: {scenario} has {len(items)} runs, expected {trials}"
+            )
+        wanted = {None} if trials == 1 else set(range(1, trials + 1))
+        got = {r.raw.get("trial") for r in items}
+        if got != wanted:
+            raise ResultsLoadError(
+                f"C12-2 violation: {scenario} trial coverage {sorted(got)} != {sorted(wanted)}"
+            )
+
+    if len(runs) != EXPECTED_SCENARIO_COUNT * trials:
+        raise ResultsLoadError(
+            f"C12-2 violation: P1_MODEL total runs {len(runs)} != "
+            f"{EXPECTED_SCENARIO_COUNT}*{trials}"
+        )
+
+
+def load_all(path: Path, profile: str = PROFILE_P0_REFERENCE) -> list[RunView]:
+    """读 results.json，返回 list[RunView]，按 Profile 校验（C12-2）。
+
+    P0_REFERENCE：C1 五 Agent + C2 50 场景（现状不变）。
+    P1_MODEL：单 model agent + 50 场景 × N 次 + trial 覆盖完整。
     不校验 170 / 615 / 80 等数字——那是 smoke 断言的事，
     生产路径不应因数据分布变化而拒绝启动（C10 只管结构性错误）。
     """
+    if profile not in VALID_PROFILES:
+        raise ResultsLoadError(f"unknown profile: {profile}")
+
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as e:
@@ -224,29 +310,18 @@ def load_all(path: Path) -> list[RunView]:
 
     runs = [RunView(r) for r in runs_raw]
 
-    # C1：五 Agent 断言
-    actual_agents = {r.agent for r in runs}
-    if actual_agents != EXPECTED_AGENTS:
-        raise ResultsLoadError(
-            f"C1 violation: agents {sorted(actual_agents)} != "
-            f"expected {sorted(EXPECTED_AGENTS)}"
-        )
-
-    # C2：场景去重断言
-    actual_scenarios = {r.scenario for r in runs}
-    if len(actual_scenarios) != EXPECTED_SCENARIO_COUNT:
-        raise ResultsLoadError(
-            f"C2 violation: expected {EXPECTED_SCENARIO_COUNT} "
-            f"distinct scenarios, got {len(actual_scenarios)}"
-        )
+    if profile == PROFILE_P0_REFERENCE:
+        _validate_p0(runs)
+    else:
+        _validate_p1(runs)
 
     return runs
 
 
-def load() -> tuple[list[RunView], Path]:
-    """对外入口：返回 (runs, results_path)。"""
-    path = resolve_results_path()
-    return load_all(path), path
+def load(profile: str = PROFILE_P0_REFERENCE) -> tuple[list[RunView], Path]:
+    """对外入口：返回 (runs, results_path)。默认 P0，P1 传 PROFILE_P1_MODEL。"""
+    path = resolve_results_path(profile)
+    return load_all(path, profile), path
 
 
 # ---------------------------------------------------------------------------

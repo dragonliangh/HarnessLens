@@ -9,7 +9,7 @@
 # 步骤：
 #   1. 装 Python + 依赖
 #   2. 跑 apm run 生成 apm-results/results.json（CI 环境无本地数据）
-#   3. pytest tests/ -v（17 项全跑，含 C11-5 哈希 4 项）
+#   3. pytest tests/ -v（23 项全跑，含 C11-5 哈希 4 项 + P1 Profile 6 项）
 #
 # 为什么 CI 可以全跑（含慢测试）：
 #   - apm run 是框架模式，零 API 成本，17 项合计约 2.3s
@@ -56,7 +56,7 @@ jobs:
         run: |
           apm run --scenario all --agent all --json --out apm-results/ --generated-at 0
 
-      - name: Run pytest (all 17 tests)
+      - name: Run pytest (all 23 tests)
         run: |
           pytest tests/ -v
         env:

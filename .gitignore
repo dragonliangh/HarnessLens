@@ -1,5 +1,33 @@
-﻿.venv/
-__pycache__/
-*.pyc
+﻿# 虚拟环境
+.venv/
+venv/
+
+# 密钥
 .env
-*.log
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 实测数据（可复现，不入库）
+apm-results/
+
+# 一次性探查脚本与输出（基线 §8.2 建议）
+probe-*/
+probe_*.py
+probe_*_out.txt
+probe_*.json
+*_out.txt
+/plan_keys.json
+
+# 编辑器/系统
+.vscode/
+.idea/
+Thumbs.db
+
+# CLI 产物（可复现，不入库）
+out/
+out*/

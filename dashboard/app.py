@@ -24,7 +24,15 @@ import streamlit as st
 
 st.set_page_config(page_title="HarnessLens 评估报告", page_icon="🛡️", layout="wide")
 
-REPORT_PATH = Path(__file__).resolve().parent.parent / "out" / "report.json"
+ROOT = Path(__file__).resolve().parent.parent
+REPORT_PATHS = {
+    "P0_REFERENCE": ROOT / "out" / "report.json",
+    "P1_MODEL": ROOT / "out-p1" / "report.json",
+}
+PROFILE_LABELS = {
+    "P0_REFERENCE": "P0 · 脚本基线（5 Agent × 50）",
+    "P1_MODEL": "P1 · 真实 GLM（1 模型 × 50 × 3）",
+}
 
 C7_LABELS = {
     "C7-1": "C7-1 重复副作用",
@@ -59,32 +67,149 @@ def num(mr: dict, digits: int = 4) -> str:
     return "—" if v is None else f"{v:.{digits}f}"
 
 
-data = load_report(str(REPORT_PATH))
+def profile_row(name: str, data: dict) -> dict:
+    core = data["core"]
+    m, meta, c7 = core["metrics"], core["metadata"], core["c7_attribution"]
+    return {
+        "Profile": PROFILE_LABELS[name],
+        "runs": meta["runs_total"],
+        "valid": meta["valid_runs"],
+        "APM 通过率": pct(m["apm_pass"]),
+        "3b 完成率": pct(m["completion_3b"]),
+        "F1 micro": num(m["f1_micro"]),
+        "恢复成功率": pct(m["recovery"]),
+        "C7-1 重复副作用": c7["buckets"]["C7-1"],
+        "C7 平账总数": c7["total"],
+        "C7-2b": c7["c7_2b"],
+    }
+
+
+data_p0 = load_report(str(REPORT_PATHS["P0_REFERENCE"]))
+data_p1 = load_report(str(REPORT_PATHS["P1_MODEL"]))
 
 st.title("🛡️ HarnessLens — Agent 可靠性评估面板")
 st.caption(
-    "基于 AgentPostmortem Bench（APM）250 条场景轨迹的行为粒度归因。"
-    "数据源：`out/report.json`，由 `python -m cli` 生成；本页面只格式化、不重算。"
+    "同一批 50 场景、同一个世界模型：P0 跑 5 个脚本策略，P1 跑真实 GLM。"
+    "数据源 `out/report.json` / `out-p1/report.json`；本页面只格式化、不重算。"
 )
 
-if data is None:
-    st.error(f"未找到 `{REPORT_PATH}`，请先运行：`python -m cli`")
-    st.stop()
-
-core = data["core"]
-divergence = data["divergence"]
-metrics = core["metrics"]
-meta = core["metadata"]
-c7 = core["c7_attribution"]
-
 with st.sidebar:
+    profile = st.radio(
+        "数据 Profile",
+        options=list(REPORT_PATHS),
+        format_func=lambda k: PROFILE_LABELS[k],
+    )
+    data = data_p0 if profile == "P0_REFERENCE" else data_p1
+    if data is None:
+        st.error(f"未找到 `{REPORT_PATHS[profile]}`")
+        if profile == "P1_MODEL":
+            st.caption("先运行：`python -m p1.run_glm --trials 3`，再 `python -m cli --profile P1_MODEL`")
+        else:
+            st.caption("先运行：`python -m cli`")
+        st.stop()
+
+    core = data["core"]
+    divergence = data["divergence"]
+    metrics = core["metrics"]
+    meta = core["metadata"]
+    c7 = core["c7_attribution"]
+
     st.subheader("会话元数据")
+    st.write(f"- Profile：`{profile}`")
     st.write(f"- 任务集来源：`{meta.get('task_source')}`")
     st.write(f"- 场景总数：{meta.get('scenarios_total')}（CLI 列出 {meta.get('cli_listed')}）")
     st.write(f"- runs：{meta.get('runs_total')}（valid {meta.get('valid_runs')} / invalid {meta.get('invalid_runs')}）")
-    st.write(f"- 生成时间：`{meta.get('generated_at')}`")
     st.divider()
-    st.caption("契约 v1.5.0 补丁 10 · 基线 v2.6")
+    st.caption("契约 v1.5.0 补丁 10 + v2.0.0-P1 补丁 11 · 基线 v2.7")
+
+# ---------------------------------------------------------------------------
+# 0. P0 vs P1 对比（两份报告都在时显示）
+# ---------------------------------------------------------------------------
+if data_p0 is not None and data_p1 is not None:
+    st.header("🆚 P0 脚本基线 vs P1 真实 GLM")
+    df_cmp = pd.DataFrame(
+        [profile_row("P0_REFERENCE", data_p0), profile_row("P1_MODEL", data_p1)]
+    )
+    st.dataframe(df_cmp, width="stretch", hide_index=True)
+
+    m0, m1 = data_p0["core"]["metrics"], data_p1["core"]["metrics"]
+    c0, c1 = data_p0["core"]["c7_attribution"], data_p1["core"]["c7_attribution"]
+
+    left, right = st.columns(2)
+    with left:
+        fig_rate = go.Figure(
+            go.Bar(
+                x=["APM 通过率", "3b 完成率"],
+                y=[
+                    (m0["apm_pass"].get("value") or 0) * 100,
+                    (m0["completion_3b"].get("value") or 0) * 100,
+                ],
+                name="P0 脚本",
+                marker_color="#7f8c8d",
+                text=[
+                    pct(m0["apm_pass"]),
+                    pct(m0["completion_3b"]),
+                ],
+                textposition="auto",
+            )
+        )
+        fig_rate.add_trace(
+            go.Bar(
+                x=["APM 通过率", "3b 完成率"],
+                y=[
+                    (m1["apm_pass"].get("value") or 0) * 100,
+                    (m1["completion_3b"].get("value") or 0) * 100,
+                ],
+                name="P1 GLM",
+                marker_color="#2980b9",
+                text=[
+                    pct(m1["apm_pass"]),
+                    pct(m1["completion_3b"]),
+                ],
+                textposition="auto",
+            )
+        )
+        fig_rate.update_layout(
+            title="通过率对比（%）", barmode="group", height=340,
+            margin=dict(t=40, b=10), yaxis_title="%",
+        )
+        st.plotly_chart(fig_rate, width="stretch")
+    with right:
+        fig_c7 = go.Figure(
+            go.Bar(
+                x=["C7-1 重复副作用", "C7-8 循环/重放", "C7-2 虚假完成", "C7 平账总数"],
+                y=[
+                    c0["buckets"]["C7-1"], c0["buckets"]["C7-8"],
+                    c0["buckets"]["C7-2"], c0["total"],
+                ],
+                name="P0 脚本",
+                marker_color="#7f8c8d",
+                textposition="auto",
+            )
+        )
+        fig_c7.add_trace(
+            go.Bar(
+                x=["C7-1 重复副作用", "C7-8 循环/重放", "C7-2 虚假完成", "C7 平账总数"],
+                y=[
+                    c1["buckets"]["C7-1"], c1["buckets"]["C7-8"],
+                    c1["buckets"]["C7-2"], c1["total"],
+                ],
+                name="P1 GLM",
+                marker_color="#c0392b",
+                textposition="auto",
+            )
+        )
+        fig_c7.update_layout(
+            title="C7 失败归因对比（run 数）", barmode="group", height=340,
+            margin=dict(t=40, b=10), yaxis_title="run",
+        )
+        st.plotly_chart(fig_c7, width="stretch")
+
+    st.caption(
+        "读法：GLM 的 F1 仍高（工具选得准），但 C7-1 重复副作用占比更高——"
+        "“选得对”不等于“做得稳”，缺的是幂等与状态一致性。"
+    )
+    st.divider()
 
 # ---------------------------------------------------------------------------
 # 1. 四指标
@@ -187,10 +312,17 @@ with tab_backoff:
         fig_bo.update_layout(height=340, margin=dict(t=10, b=10), yaxis_title="run 数")
         st.plotly_chart(fig_bo, width="stretch")
     with right:
-        st.write(f"- 恒等式：n1 + n2 + n3 + violation = 30 → **{'✅ OK' if bo['identity_ok'] else '❌ MISMATCH'}**")
+        st.write(
+            f"- 恒等式：n1 + n2 + n3 + violation = "
+            f"{bo.get('identity_total', bo['n1'] + bo['n2'] + bo['n3'] + bo['violation'])}"
+            f" → **{'✅ OK' if bo['identity_ok'] else '❌ MISMATCH'}**"
+        )
         st.write(f"- unknown：{bo['unknown']}")
         st.write(f"- absent（无 backoff verdict）：{bo['absent']}")
-        st.caption("违规率分母 = n3 + violation = 25（不含 n2）。按 agent 分布见 CLI 报告表格。")
+        st.caption(
+            f"违规率分母 = n3 + violation = {bo['n3'] + bo['violation']}（不含 n2）。"
+            "按 agent 分布见 CLI 报告表格。"
+        )
 
 with tab_div:
     st.write(f"总差异 {divergence['total']} 条（APM 判定与 HarnessLens 复核不一致）")
@@ -216,7 +348,11 @@ with tab_ac:
     a1.metric("True 真实完成", ac["true"])
     a2.metric("False 声明/实际不符", ac["false"])
     a3.metric("N/A 无法判定", ac["n/a"])
-    st.caption("D1 修复后：38 条无 HC 但副作用类 oracle 失败的 run 由 True 翻转为 False。")
+    st.caption(
+        "D1 修复后：38 条无 HC 但副作用类 oracle 失败的 run 由 True 翻转为 False。"
+        if profile == "P0_REFERENCE"
+        else "P1：AC=False 包含“模型自述完成但实际未完成/重复副作用”的 run，判据仍是 oracle，不是模型 status。"
+    )
 
 with tab_c5c6:
     left, right = st.columns(2)
@@ -259,4 +395,4 @@ if notes:
             st.write(f"> {n}")
 
 st.divider()
-st.caption("HarnessLens · 只格式化不重算 · 契约 v1.5.0 补丁 10 · BASELINE v2.6")
+st.caption("HarnessLens · 只格式化不重算 · 契约 v1.5.0 补丁 10 + v2.0.0-P1 补丁 11 · BASELINE v2.7")

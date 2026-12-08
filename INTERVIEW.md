@@ -116,6 +116,10 @@ c3 需要「同 `(service, operation, subject)` 的 applied ≥ 2」——但 `c
 
 APM 的 `retries_respect_backoff` 对「被限流且未重试」判 True。我早期写成「空集恒真」——听起来像数学定理，实际把一个可商榷的产品口径钉死成不可辩的定理。契约 v1.3.0 已改回「产品约定，非逻辑必然」。
 
+### 坑 5：tests/p1 子目录把 pytest 的 sys.path 打穿
+
+加 P1 测试后 CI 四个矩阵同时红，报 `ModuleNotFoundError: No module named 'tasks'`。诡异的是本地 `python -m pytest` 全过：因为 cwd 在 `sys.path`，把问题盖住了。换成 console 版 `pytest.exe` 才复现——pytest 对 `tests/p1/` 这类子目录会把 `tests/p1` 放进 `sys.path`，项目根反而没进去。修复：根级 `pytest.ini` 固定 `pythonpath = .`、`testpaths = tests`，再补 `tests/p1/__init__.py` 作为包标记；CI 步骤名同步改成 23 tests。教训是**测试入口要与 CI 用同一种调用方式验证**，别拿 `python -m` 的路径巧合当通过。
+
 ## 常见追问
 
 **Q：为什么不用 pandas？**
@@ -156,7 +160,7 @@ A：不追求字节级复现，改用统计口径：同一场景跑 3 次，APM 
 
 **Q：这个项目有前端展示吗？**
 
-A：有，`dashboard/app.py` 是 Streamlit 写的轻量面板，读 `python -m cli` 生成的 `out/report.json`。它只格式化、不重算，所以和 CLI 报告永远同源同数：四指标卡、C7 八桶环形图、backoff 三桶、divergence 分歧、AC 三值分布都能直接演示，面试时可用来直观呈现「假通过」和「循环重放」的分布。
+A：有，`dashboard/app.py` 是 Streamlit 写的轻量面板，同时读 P0 的 `out/report.json` 与 P1 的 `out-p1/report.json`。它只格式化、不重算，所以和 CLI 报告永远同源同数。默认页就是 **P0 vs P1 对比**：同一批场景下脚本策略与真实 GLM 的通过率、F1、C7-1 重复副作用并排放；侧边栏可切到单个 Profile 看四指标卡、C7 八桶、backoff 三桶、divergence 与 AC 分布，面试时能直观讲「选得对 ≠ 做得稳」。
 
 ## 数字速查（面试时可用）
 

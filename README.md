@@ -79,12 +79,15 @@ p1/run_glm.py → apm run --model glm-4-flash --trials 3
 除了命令行报告，项目还提供基于 Streamlit 的交互面板，适合演示与快速排查：
 
 ```powershell
-python -m cli                      # 先生成 out/report.json
+python -m cli                      # 生成 out/report.json（P0）
+python -m cli --profile P1_MODEL   # 生成 out-p1/report.json（P1）
 streamlit run dashboard/app.py     # 浏览器打开 http://localhost:8501
 ```
 
-面板只读 `out/report.json`、不重算指标（与 reports/ 层同一边界），包含：
+面板只读两份 `report.json`、不重算指标（与 reports/ 层同一边界），包含：
 
+- 顶部 **P0 vs P1 对比**：通过率、F1、C7-1 重复副作用、C7 平账总数并排展示
+- 侧边栏切换 `P0 · 脚本基线` / `P1 · 真实 GLM`，下方视图跟随切换
 - 四指标卡片（APM / 3b / F1 micro / 恢复成功率）+ 分母与 N/A 原因明细
 - C7 八桶环形图 + 平账校验 + C7-2b 标记
 - Backoff 三桶与恒等式、Divergence 分歧计数与样本、AC 三值分布、C5/C6 明细

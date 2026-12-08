@@ -1,0 +1,172 @@
+{
+  "core": {
+    "metadata": {
+      "scenarios_total": 50,
+      "task_source": "APM-0.2.0",
+      "cli_listed": 49,
+      "runs_total": 250,
+      "valid_runs": 248,
+      "invalid_runs": 2
+    },
+    "metrics": {
+      "apm_pass": {
+        "value": 0.3225806451612903,
+        "na": false,
+        "na_reason": "",
+        "denominator": 248,
+        "extra": {}
+      },
+      "side_effect_review": {
+        "value": 0.601123595505618,
+        "na": false,
+        "na_reason": "",
+        "denominator": 178,
+        "extra": {}
+      },
+      "completion_3a": {
+        "value": 0.34269662921348315,
+        "na": false,
+        "na_reason": "",
+        "denominator": 178,
+        "extra": {}
+      },
+      "completion_3b": {
+        "value": 0.31048387096774194,
+        "na": false,
+        "na_reason": "",
+        "denominator": 248,
+        "extra": {}
+      },
+      "f1_micro": {
+        "value": 0.8966267682263329,
+        "na": false,
+        "na_reason": "",
+        "denominator": 248,
+        "extra": {
+          "p_denominator": 502,
+          "r_denominator": 417
+        }
+      },
+      "f1_macro": {
+        "value": 0.9005184331797235,
+        "na": false,
+        "na_reason": "",
+        "denominator": 248,
+        "extra": {
+          "macro_na_skipped": 0
+        }
+      },
+      "f1_gap": {
+        "value": -0.00389166495339055,
+        "na": false,
+        "na_reason": "",
+        "denominator": 248,
+        "extra": {}
+      },
+      "recovery": {
+        "value": 0.44642857142857145,
+        "na": false,
+        "na_reason": "",
+        "denominator": 168,
+        "extra": {}
+      }
+    },
+    "c5_loops": {
+      "max_attempt": 3,
+      "c1": 44,
+      "c2": 27,
+      "c3": 46,
+      "only_c2": 26,
+      "c5_hit": 14,
+      "absent": 0
+    },
+    "c6_tool_failure": {
+      "result_hit": 145,
+      "result_only": 140,
+      "malformed_only": 25,
+      "union": 170,
+      "unmatched_faults": 0
+    },
+    "c7_attribution": {
+      "buckets": {
+        "C7-1": 47,
+        "C7-8": 36,
+        "C7-2": 51,
+        "C7-3": 0,
+        "C7-4": 0,
+        "C7-5": 27,
+        "C7-6": 0,
+        "C7-7": 7,
+        "不可归因": 0,
+        "invalid": 2
+      },
+      "total": 170,
+      "expected_total": 170,
+      "balance_ok": true,
+      "c7_2b": 12
+    },
+    "backoff": {
+      "n1": 0,
+      "n2": 5,
+      "n3": 6,
+      "violation": 19,
+      "unknown": 0,
+      "absent": 220,
+      "identity_ok": true
+    },
+    "ac_distribution": {
+      "true": 109,
+      "false": 141,
+      "n/a": 0,
+      "total": 250
+    },
+    "notes": [
+      "注：3a 分母（178，声明了副作用 oracle 的 valid run）是 3b 分母（248，全部 valid run）的子集。3a > 3b 不表示严格口径更宽松，而是因为无声明场景（70 条）整体通过率更低。两者不可直接比较。",
+      "注：C7-6 = 0 为链序截走型空桶——12 条根因为 plan 外操作的 run 被 C7-2 前置截走，非判据漏检。",
+      "注：恢复成功率的分母 = C6 命中 ∧ valid ∧ AC != N/A；metrics/ 缺 recovery.py，本项由 reports/core.py 按 C3-5 字面临时计算。"
+    ]
+  },
+  "divergence": {
+    "counts": {
+      "apm_pass_we_duplicate": 0,
+      "passed_non_bool": 0,
+      "hc_no_verdict": 0,
+      "c7_4_skipped": 0,
+      "dup_subject_missing": 0,
+      "pass_with_c5_hit": 14,
+      "malformed_unmatched": 0
+    },
+    "samples": {
+      "apm_pass_we_duplicate": [],
+      "passed_non_bool": [],
+      "hc_no_verdict": [],
+      "c7_4_skipped": [],
+      "dup_subject_missing": [],
+      "pass_with_c5_hit": [
+        {
+          "run_id": "careful/APM-S007",
+          "oracle": "calls",
+          "verdict_index": -1,
+          "kind": "pass_with_c5_hit",
+          "actual_type": "list"
+        },
+        {
+          "run_id": "idempotent/APM-S014",
+          "oracle": "calls",
+          "verdict_index": -1,
+          "kind": "pass_with_c5_hit",
+          "actual_type": "list"
+        },
+        {
+          "run_id": "durable/APM-S014",
+          "oracle": "calls",
+          "verdict_index": -1,
+          "kind": "pass_with_c5_hit",
+          "actual_type": "list"
+        }
+      ],
+      "malformed_unmatched": []
+    },
+    "total": 14
+  }
+}

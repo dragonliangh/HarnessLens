@@ -1,0 +1,100 @@
+[
+  {
+    "run_id": "careful/APM-S007",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "idempotent/APM-S014",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "durable/APM-S014",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S014",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S019",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "durable/APM-S020",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S020",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S024",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S029",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S043",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "durable/APM-S045",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S045",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S046",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  },
+  {
+    "run_id": "careful/APM-S050",
+    "oracle": "calls",
+    "verdict_index": -1,
+    "kind": "pass_with_c5_hit",
+    "actual_type": "list"
+  }
+]

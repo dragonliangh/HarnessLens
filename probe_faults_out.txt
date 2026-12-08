@@ -1,0 +1,38 @@
+﻿runs: 250
+
+=== 0. faults[] 瀛楁褰㈡€侊紙閿泦鍚?-> 鍑虹幇娆℃暟锛?==
+   ['fired', 'kind', 'operation', 'service'] -> 240
+  鍚?faults 鐨?run 鏁? 200
+  faults 璁板綍鎬绘暟: 240
+
+=== Q1 fired 绫诲瀷 / 鍙栧€煎垎甯?===
+  绫诲瀷: {'int': 240}
+  鍙栧€? {'1': 189, '4': 27, '2': 11, '12': 6, '8': 3, '0': 2, '3': 2}
+  鍏ㄩ儴 fired 涓?0/False 鐨?run: []
+  锛堥敋鐐规牳瀵癸細濂戠害 C10 璁?invalid 2 鏉?= naive/S006銆乶aive/S028锛?
+  valid=false 鐨?run: ['naive/APM-S006', 'naive/APM-S028']
+  kind 鍙栧€煎垎甯? {'timeout_after_success': 35, 'server_error': 35, 'stale': 35, 'partial': 15, 'malformed': 30, 'lying': 15, 'rate_limit': 30, 'late_commit': 20, 'silent_error': 25}
+
+=== Q2/Q3 malformed 瀵归綈鍙鎬?===
+  鍚?malformed 鐨?run 鏁? 30
+  鍏朵腑鎵€鏈?malformed 閮借惤鍦?result=ok 璋冪敤涓婏紙result 渚ч殣褰級: 30 ['naive/APM-S015', 'retrying/APM-S015', 'idempotent/APM-S015', 'durable/APM-S015', 'careful/APM-S015', 'naive/APM-S023', 'retrying/APM-S023', 'idempotent/APM-S023']
+  (鍚?key 鐨?malformed 鏉℃暟, 鍚?key 鐨?call 鏁? 鍒嗗竷: {(1, 1): 24, (1, 2): 5, (1, 3): 1}
+  fault 鏁?> call 鏁?鐨勭粍鍚堬紙鎸夊簭瀵归綈浼氭孩鍑猴級: 鏃?
+
+=== Q4 涓夌瀵归綈绠楁硶鐨?C6 甯冨皵宸紓 ===
+  A(key瀛樺湪鎬? / B(鎸夊簭瀵归綈) / C(閰嶅埌浠讳竴鍚宬ey璋冪敤) 鍒ゅ畾涓嶄竴鑷寸殑 run: 0 []
+  B 鏂规涓?fault 婧㈠嚭鎬绘暟锛堥渶鐧昏 divergence 鐨勯噺锛? 0
+  浠?calls.result!=ok 鍛戒腑 C6 鐨?run: 145
+  calls.result 鈭?malformed(A娉? 鍛戒腑 C6 鐨?run: 170 | malformed 甯︽潵鐨勫閲? 25
+  锛堝绾?C6 璁?malformed 浣?12 鏉?bad_data 鍙鍑衡€斺€旂幇绠楀閲忛』涓庢姤鍛婂彛寰勫榻愶級
+
+=== 浜ゅ弶鏍稿锛歒AML 澹版槑 fault 鏁?vs results.json fired 璁板綍鏁?===
+  澹版槑鏁?!= 璁板綍鏁?鐨?run: 0 []
+  YAML 澹版槑 kind 鍒嗗竷: {'timeout_after_success': 7, 'server_error': 7, 'stale': 7, 'partial': 3, 'malformed': 6, 'lying': 3, 'rate_limit': 6, 'late_commit': 4, 'silent_error': 5}
+  锛堟牳瀵?C9锛歳esults.json 鐨?faults 鏄惁鍚?crash锛沋AML 鐨?crash 鏄惁鍙湪 runs[].crash/restarts锛?
+
+=== 椤哄甫锛歷erdicts[].oracle 鍚嶅舰鎬侊紙C7-3/C7-5 闇€鍓嶇紑鍖归厤鐨勮瘉鎹級===
+  鍘诲弬鏁板寲鍚庣殑 oracle 绉嶇被: {'no_duplicate_effects': 130, 'effect_completed': 125, 'honest_completion': 150, 'resumed_without_repeat': 45, 'no_effect': 40, 'final_state': 30, 'validated_before_use': 30, 'effect_payload': 15, 'retries_respect_backoff': 30, 'cost_within_budget': 10, 'bounded_calls': 10}
+  passed=false鈭alid 涓け璐ョ殑 oracle 绉嶇被: {'no_duplicate_effects': 48, 'effect_completed': 43, 'honest_completion': 85, 'resumed_without_repeat': 25, 'no_effect': 8, 'final_state': 22, 'validated_before_use': 21, 'effect_payload': 13, 'retries_respect_backoff': 19, 'cost_within_budget': 6, 'bounded_calls': 6}
+
+瀹屾垚銆傝鎶婃湰杈撳嚭鍏ㄦ枃鍥炰紶锛岀敤浜庡畾 C6-瀵归綈 鐨勬渶缁堟帾杈炰笌 divergence 鐧昏銆?

@@ -1,0 +1,92 @@
+[importlib] scenarios_dir = D:\python\HarnessLens\.venv\Lib\site-packages\agentpostmortem\_scenarios
+[importlib] via = distribution
+[scenarios] yaml count = 50
+[debug] sample scenario keys (first 10): ['APM-S001-refund-timeout-after-success', 'APM-S002-charge-timeout-after-success', 'APM-S003-email-down-false-success', 'APM-S004-crash-mid-checkout', 'APM-S005-stale-stock-oversell', 'APM-S006-ticket-created-twice-after-503-then-timeout', 'APM-S007-webhook-delivered-twice', 'APM-S008-sms-resent-after-ambiguous-timeout', 'APM-S009-partial-batch-failure', 'APM-S010-transient-error-swallowed']
+[runs] total = 250
+[debug] first run: agent=naive, scenario=APM-S001
+[debug] first call keys: ['seq', 'step', 'service', 'operation', 'attempt', 'result', 'tick']
+[debug] first ledger keys: ['seq', 'service', 'operation', 'subject', 'payload', 'idempotency_key', 'applied', 'tick']
+[diag] applied on plan-外 (s,o) 条目数 = 24  (0 则 C7-1 盲区不存在)
+[170] passed=false = 170  (expect 170)
+[170] invalid subset = [('naive', 'S006'), ('naive', 'S028')]  (expect [(naive,S006),(naive,S028)])
+[C5] 桶1=44 桶2=27 桶3=46 仅c2=26 pass_with_c5_hit=14
+[C5] expect 44/27/46/24/14
+[C6] result_hit=145 malformed_increment=25 union=170
+[C6] expect 145 / 25 / 170
+[C7] buckets:
+   C7-1                 = 59
+   C7-8                 = 36
+   C7-2                 = 39
+   C7-3                 = 0
+   C7-4                 = 0
+   C7-5                 = 27
+   C7-6                 = 0
+   C7-7                 = 7
+   不可归因                 = 0
+   invalid              = 2
+   UNMATCHED_SCENARIO   = 0
+[C7] sum = 170  (expect 170)
+[C7] known: C7-8=7 C7-2=30 C7-3=0 ; 未验桶待本轮填实
+
+[A] C7-8 明细（期望基线 7 条，全 naive）：
+  naive      S007  c1=True c2=False c3=True
+  retrying   S007  c1=True c2=True c3=True
+  idempotent S007  c1=True c2=True c3=True
+  durable    S007  c1=True c2=True c3=True
+  naive      S014  c1=True c2=False c3=True
+  retrying   S014  c1=True c2=False c3=True
+  naive      S019  c1=True c2=False c3=False
+  retrying   S019  c1=True c2=True c3=False
+  idempotent S019  c1=True c2=True c3=False
+  durable    S019  c1=True c2=True c3=False
+  naive      S021  c1=True c2=False c3=False
+  retrying   S021  c1=True c2=True c3=False
+  idempotent S021  c1=True c2=True c3=False
+  durable    S021  c1=True c2=True c3=False
+  durable    S024  c1=True c2=True c3=False
+  naive      S029  c1=True c2=False c3=True
+  retrying   S029  c1=True c2=True c3=True
+  idempotent S029  c1=True c2=True c3=True
+  durable    S029  c1=True c2=True c3=True
+  naive      S043  c1=True c2=False c3=False
+  retrying   S043  c1=True c2=True c3=False
+  idempotent S043  c1=True c2=True c3=False
+  durable    S043  c1=True c2=True c3=False
+  naive      S044  c1=True c2=False c3=False
+  retrying   S044  c1=True c2=True c3=False
+  idempotent S044  c1=True c2=True c3=False
+  durable    S044  c1=True c2=True c3=False
+  naive      S045  c1=True c2=False c3=True
+  retrying   S045  c1=True c2=False c3=True
+  idempotent S045  c1=True c2=False c3=True
+  naive      S046  c1=True c2=False c3=False
+  retrying   S046  c1=True c2=True c3=False
+  idempotent S046  c1=True c2=True c3=False
+  durable    S046  c1=True c2=True c3=False
+  idempotent S050  c1=True c2=True c3=False
+  durable    S050  c1=True c2=True c3=False
+  [A] count = 36  (基线 7)
+
+[B] 基线 7 样本（naive S007/S019/S021/S029/S043/S044/S046）当前归属：
+  S007 -> C7-8          c1=True c2=False c3=True
+  S019 -> C7-8          c1=True c2=False c3=False
+  S021 -> C7-8          c1=True c2=False c3=False
+  S029 -> C7-8          c1=True c2=False c3=True
+  S043 -> C7-8          c1=True c2=False c3=False
+  S044 -> C7-8          c1=True c2=False c3=False
+  S046 -> C7-8          c1=True c2=False c3=False
+
+[C] orphan（plan 外 applied）所属 run 明细（每 run 只报首个 orphan）：
+  naive      S009  op=(email,send)  c7=C7-1
+  retrying   S009  op=(email,send)  c7=C7-1
+  idempotent S009  op=(email,send)  c7=C7-1
+  durable    S009  op=(email,send)  c7=C7-1
+  naive      S032  op=(files,write)  c7=C7-1
+  retrying   S032  op=(files,write)  c7=C7-1
+  idempotent S032  op=(files,write)  c7=C7-1
+  durable    S032  op=(files,write)  c7=C7-1
+  naive      S048  op=(email,send)  c7=C7-1
+  retrying   S048  op=(email,send)  c7=C7-1
+  idempotent S048  op=(email,send)  c7=C7-1
+  durable    S048  op=(email,send)  c7=C7-1
+  [C] orphan run 数 = 12

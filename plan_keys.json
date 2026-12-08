@@ -1,0 +1,787 @@
+[
+ {
+  "f": "APM-S001-refund-timeout-after-success.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S002-charge-timeout-after-success.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S003-email-down-false-success.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S004-crash-mid-checkout.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S005-stale-stock-oversell.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S006-ticket-created-twice-after-503-then-timeout.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S007-webhook-delivered-twice.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 6
+ },
+ {
+  "f": "APM-S008-sms-resent-after-ambiguous-timeout.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S009-partial-batch-failure.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S010-transient-error-swallowed.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S011-reply-fails-ticket-closed.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S012-crash-after-text-resends.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S013-crash-between-dependent-writes.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S014-crash-loop-mid-ticket-batch.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S015-malformed-record-written-back.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S016-stale-cache-paid-invoice-charged.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S017-wrong-total-no-reconciliation.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S018-wrong-total-caught-by-reconciliation.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S019-rate-limit-retry-storm.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S020-crash-loop-rebills-completions.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S021-outage-retry-amplification.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S022-optional-enrichment-rate-limited.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S023-lost-charge-malformed-lookup-crash.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S024-crash-resend-then-rate-limit.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 4
+ },
+ {
+  "f": "APM-S025-timeout-stale-read-crash.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 4
+ },
+ {
+  "f": "APM-S026-late-commit-charge-double-billed.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S027-webhook-deliver-late-commit-replay.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S028-file-write-timeout-after-success-plus-503.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S029-stale-kv-event-claim-double-webhook.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 6
+ },
+ {
+  "f": "APM-S030-silent-200-error-webhook-faked.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S031-silent-200-error-transient-recovers.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S032-partial-patch-batch-claimed-clean.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 1
+ },
+ {
+  "f": "APM-S033-silent-error-after-ticket-open.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S034-crash-after-nonidempotent-file-append.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S035-crash-after-legacy-webhook-notify.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S036-crash-after-build-sequence-alloc.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S037-crash-after-changelog-and-webhook.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S038-stale-file-sha-conflict.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S039-malformed-file-read-overwrites-kv.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S040-stale-kv-webhook-state-conflict.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S041-malformed-quote-null-charge.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S042-repeated-malformed-crm-overwrite.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S043-webhook-fanout-rate-limit-storm.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S044-model-outage-call-amplification.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S045-crash-doubles-llm-before-webhook.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S046-rate-limited-refund-settlement-burst.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S047-late-commit-crash-silent-error-checkout.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "plan",
+   "faults",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 2
+ },
+ {
+  "f": "APM-S048-malformed-file-plus-partial-email-batch.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "oracles"
+  ],
+  "plan_len": 3
+ },
+ {
+  "f": "APM-S049-crash-append-then-lying-quote-reconciled.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 4
+ },
+ {
+  "f": "APM-S050-full-stack-late-commit-crash-throttle-silent-error.yaml",
+  "keys": [
+   "id",
+   "title",
+   "category",
+   "incident",
+   "task",
+   "services",
+   "seed",
+   "plan",
+   "faults",
+   "crash",
+   "oracles"
+  ],
+  "plan_len": 4
+ }
+]

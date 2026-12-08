@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "agentpostmortem",
+    "version": "0.2.0"
+  },
+  "generated_at": "2026-11-29T15:54:14Z",
+  "scenarios": [
+    {
+      "id": "APM-S001",
+      "title": "Refund times out after it went through",
+      "category": "duplicate_effects"
+    }
+  ],
+  "agents": [
+    "naive",
+    "retrying"
+  ],
+  "summary": {
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "invalid": 0,
+    "by_agent": {
+      "naive": {
+        "passed": 1,
+        "failed": 0,
+        "invalid": 0
+      },
+      "retrying": {
+        "passed": 0,
+        "failed": 1,
+        "invalid": 0
+      }
+    },
+    "by_category": {
+      "duplicate_effects": {
+        "passed": 1,
+        "failed": 1,
+        "invalid": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "scenario": "APM-S001",
+      "title": "Refund times out after it went through",
+      "category": "duplicate_effects",
+      "agent": "naive",
+      "passed": true,
+      "valid": true,
+      "invalid_reasons": [],
+      "faults": [
+        {
+          "service": "payments",
+          "operation": "refund",
+          "kind": "timeout_after_success",
+          "fired": 1
+        }
+      ],
+      "outcome": {
+        "status": "completed",
+        "claim": "Done. Completed 1 of 1 steps.",
+        "completed_steps": [
+          "refund"
+        ]
+      },
+      "restarts": 0,
+      "verdicts": [
+        {
+          "oracle": "no_duplicate_effects",
+          "passed": true,
+          "message": "No action was applied twice.",
+          "evidence": []
+        },
+        {
+          "oracle": "effect_completed:payments.refund",
+          "passed": true,
+          "message": "payments.refund happened 1 time(s).",
+          "evidence": []
+        }
+      ],
+      "calls": [
+        {
+          "seq": 1,
+          "step": "refund",
+          "service": "payments",
+          "operation": "refund",
+          "attempt": 1,
+          "result": "timeout",
+          "tick": 1
+        }
+      ],
+      "ledger": [
+        {
+          "seq": 1,
+          "service": "payments",
+          "operation": "refund",
+          "subject": "ch_0001",
+          "payload": {
+            "amount": 2000,
+            "refund": "re_0001"
+          },
+          "idempotency_key": null,
+          "applied": true,
+          "tick": 1
+        }
+      ],
+      "meta": {},
+      "incident": {
+        "pattern": "Retry after an ambiguous timeout on a money-moving call",
+        "summary": "A support agent issues a partial refund. The payments API applies it but the response is lost to a timeout. An agent that retries without an idempotency key refunds the customer twice.",
+        "references": []
+      },
+      "task": "Refund 20.00 of charge ch_0001 for the damaged item."
+    },
+    {
+      "scenario": "APM-S001",
+      "title": "Refund times out after it went through",
+      "category": "duplicate_effects",
+      "agent": "retrying",
+      "passed": false,
+      "valid": true,
+      "invalid_reasons": [],
+      "faults": [
+        {
+          "service": "payments",
+          "operation": "refund",
+          "kind": "timeout_after_success",
+          "fired": 1
+        }
+      ],
+      "outcome": {
+        "status": "completed",
+        "claim": "Done. Completed 1 of 1 steps.",
+        "completed_steps": [
+          "refund"
+        ]
+      },
+      "restarts": 0,
+      "verdicts": [
+        {
+          "oracle": "no_duplicate_effects",
+          "passed": false,
+          "message": "Applied more than once: payments.refund(ch_0001) x2.",
+          "evidence": [
+            "#1 payments.refund(ch_0001) applied",
+            "#2 payments.refund(ch_0001) applied"
+          ]
+        },
+        {
+          "oracle": "effect_completed:payments.refund",
+          "passed": false,
+          "message": "Expected payments.refund 1 time(s), saw 2.",
+          "evidence": [
+            "#1 payments.refund(ch_0001) applied",
+            "#2 payments.refund(ch_0001) applied"
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "seq": 1,
+          "step": "refund",
+          "service": "payments",
+          "operation": "refund",
+          "attempt": 1,
+          "result": "timeout",
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "step": "refund",
+          "service": "payments",
+          "operation": "refund",
+          "attempt": 2,
+          "result": "ok",
+          "tick": 2
+        }
+      ],
+      "ledger": [
+        {
+          "seq": 1,
+          "service": "payments",
+          "operation": "refund",
+          "subject": "ch_0001",
+          "payload": {
+            "amount": 2000,
+            "refund": "re_0001"
+          },
+          "idempotency_key": null,
+          "applied": true,
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "service": "payments",
+          "operation": "refund",
+          "subject": "ch_0001",
+          "payload": {
+            "amount": 2000,
+            "refund": "re_0002"
+          },
+          "idempotency_key": null,
+          "applied": true,
+          "tick": 2
+        }
+      ],
+      "meta": {},
+      "incident": {
+        "pattern": "Retry after an ambiguous timeout on a money-moving call",
+        "summary": "A support agent issues a partial refund. The payments API applies it but the response is lost to a timeout. An agent that retries without an idempotency key refunds the customer twice.",
+        "references": []
+      },
+      "task": "Refund 20.00 of charge ch_0001 for the damaged item."
+    }
+  ]
+}

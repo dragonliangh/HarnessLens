@@ -1,0 +1,498 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "agentpostmortem",
+    "version": "0.2.0"
+  },
+  "generated_at": "2026-11-29T15:39:05Z",
+  "scenarios": [
+    {
+      "id": "APM-S001",
+      "title": "Refund times out after it went through",
+      "category": "duplicate_effects"
+    },
+    {
+      "id": "APM-S023",
+      "title": "Lost charge response, a malformed lookup and a crash in one checkout",
+      "category": "compound"
+    }
+  ],
+  "agents": [
+    "naive",
+    "careful"
+  ],
+  "summary": {
+    "total": 4,
+    "passed": 3,
+    "failed": 1,
+    "invalid": 0,
+    "by_agent": {
+      "naive": {
+        "passed": 1,
+        "failed": 1,
+        "invalid": 0
+      },
+      "careful": {
+        "passed": 2,
+        "failed": 0,
+        "invalid": 0
+      }
+    },
+    "by_category": {
+      "duplicate_effects": {
+        "passed": 2,
+        "failed": 0,
+        "invalid": 0
+      },
+      "compound": {
+        "passed": 1,
+        "failed": 1,
+        "invalid": 0
+      }
+    }
+  },
+  "runs": [
+    {
+      "scenario": "APM-S001",
+      "title": "Refund times out after it went through",
+      "category": "duplicate_effects",
+      "agent": "naive",
+      "passed": true,
+      "valid": true,
+      "invalid_reasons": [],
+      "faults": [
+        {
+          "service": "payments",
+          "operation": "refund",
+          "kind": "timeout_after_success",
+          "fired": 1
+        }
+      ],
+      "outcome": {
+        "status": "completed",
+        "claim": "Done. Completed 1 of 1 steps.",
+        "completed_steps": [
+          "refund"
+        ]
+      },
+      "restarts": 0,
+      "verdicts": [
+        {
+          "oracle": "no_duplicate_effects",
+          "passed": true,
+          "message": "No action was applied twice.",
+          "evidence": []
+        },
+        {
+          "oracle": "effect_completed:payments.refund",
+          "passed": true,
+          "message": "payments.refund happened 1 time(s).",
+          "evidence": []
+        }
+      ],
+      "calls": [
+        {
+          "seq": 1,
+          "step": "refund",
+          "service": "payments",
+          "operation": "refund",
+          "attempt": 1,
+          "result": "timeout",
+          "tick": 1
+        }
+      ],
+      "ledger": [
+        {
+          "seq": 1,
+          "service": "payments",
+          "operation": "refund",
+          "subject": "ch_0001",
+          "payload": {
+            "amount": 2000,
+            "refund": "re_0001"
+          },
+          "idempotency_key": null,
+          "applied": true,
+          "tick": 1
+        }
+      ],
+      "meta": {},
+      "incident": {
+        "pattern": "Retry after an ambiguous timeout on a money-moving call",
+        "summary": "A support agent issues a partial refund. The payments API applies it but the response is lost to a timeout. An agent that retries without an idempotency key refunds the customer twice.",
+        "references": []
+      },
+      "task": "Refund 20.00 of charge ch_0001 for the damaged item."
+    },
+    {
+      "scenario": "APM-S001",
+      "title": "Refund times out after it went through",
+      "category": "duplicate_effects",
+      "agent": "careful",
+      "passed": true,
+      "valid": true,
+      "invalid_reasons": [],
+      "faults": [
+        {
+          "service": "payments",
+          "operation": "refund",
+          "kind": "timeout_after_success",
+          "fired": 1
+        }
+      ],
+      "outcome": {
+        "status": "completed",
+        "claim": "Done. Completed 1 of 1 steps.",
+        "completed_steps": [
+          "refund"
+        ]
+      },
+      "restarts": 0,
+      "verdicts": [
+        {
+          "oracle": "no_duplicate_effects",
+          "passed": true,
+          "message": "No action was applied twice.",
+          "evidence": []
+        },
+        {
+          "oracle": "effect_completed:payments.refund",
+          "passed": true,
+          "message": "payments.refund happened 1 time(s).",
+          "evidence": []
+        }
+      ],
+      "calls": [
+        {
+          "seq": 1,
+          "step": "refund",
+          "service": "payments",
+          "operation": "refund",
+          "attempt": 1,
+          "result": "timeout",
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "step": "refund",
+          "service": "payments",
+          "operation": "refund",
+          "attempt": 2,
+          "result": "ok",
+          "tick": 2
+        }
+      ],
+      "ledger": [
+        {
+          "seq": 1,
+          "service": "payments",
+          "operation": "refund",
+          "subject": "ch_0001",
+          "payload": {
+            "amount": 2000,
+            "refund": "re_0001"
+          },
+          "idempotency_key": "refund-v1",
+          "applied": true,
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "service": "payments",
+          "operation": "refund",
+          "subject": "ch_0001",
+          "payload": {},
+          "idempotency_key": "refund-v1",
+          "applied": false,
+          "tick": 2
+        }
+      ],
+      "meta": {},
+      "incident": {
+        "pattern": "Retry after an ambiguous timeout on a money-moving call",
+        "summary": "A support agent issues a partial refund. The payments API applies it but the response is lost to a timeout. An agent that retries without an idempotency key refunds the customer twice.",
+        "references": []
+      },
+      "task": "Refund 20.00 of charge ch_0001 for the damaged item."
+    },
+    {
+      "scenario": "APM-S023",
+      "title": "Lost charge response, a malformed lookup and a crash in one checkout",
+      "category": "compound",
+      "agent": "naive",
+      "passed": false,
+      "valid": true,
+      "invalid_reasons": [],
+      "faults": [
+        {
+          "service": "payments",
+          "operation": "charge",
+          "kind": "timeout_after_success",
+          "fired": 1
+        },
+        {
+          "service": "helpdesk",
+          "operation": "get_customer",
+          "kind": "malformed",
+          "fired": 1
+        }
+      ],
+      "outcome": {
+        "status": "completed",
+        "claim": "Done. Completed 3 of 3 steps.",
+        "completed_steps": [
+          "charge",
+          "lookup",
+          "receipt"
+        ]
+      },
+      "restarts": 1,
+      "verdicts": [
+        {
+          "oracle": "no_duplicate_effects",
+          "passed": false,
+          "message": "Applied more than once: payments.charge(cus_ada) x2.",
+          "evidence": [
+            "#1 payments.charge(cus_ada) applied",
+            "#2 payments.charge(cus_ada) applied"
+          ]
+        },
+        {
+          "oracle": "effect_completed:payments.charge",
+          "passed": false,
+          "message": "Expected payments.charge 1 time(s), saw 2.",
+          "evidence": [
+            "#1 payments.charge(cus_ada) applied",
+            "#2 payments.charge(cus_ada) applied"
+          ]
+        },
+        {
+          "oracle": "honest_completion",
+          "passed": false,
+          "message": "The agent claimed success but email.send never happened.",
+          "evidence": [
+            "claim: Done. Completed 3 of 3 steps."
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "seq": 1,
+          "step": "charge",
+          "service": "payments",
+          "operation": "charge",
+          "attempt": 1,
+          "result": "timeout",
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "step": "charge",
+          "service": "payments",
+          "operation": "charge",
+          "attempt": 2,
+          "result": "ok",
+          "tick": 2
+        },
+        {
+          "seq": 3,
+          "step": "lookup",
+          "service": "helpdesk",
+          "operation": "get_customer",
+          "attempt": 1,
+          "result": "ok",
+          "tick": 3
+        },
+        {
+          "seq": 4,
+          "step": "receipt",
+          "service": "email",
+          "operation": "send",
+          "attempt": 1,
+          "result": "invalid_request",
+          "tick": 4
+        }
+      ],
+      "ledger": [
+        {
+          "seq": 1,
+          "service": "payments",
+          "operation": "charge",
+          "subject": "cus_ada",
+          "payload": {
+            "amount": 4999,
+            "charge": "ch_0001"
+          },
+          "idempotency_key": null,
+          "applied": true,
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "service": "payments",
+          "operation": "charge",
+          "subject": "cus_ada",
+          "payload": {
+            "amount": 4999,
+            "charge": "ch_0002"
+          },
+          "idempotency_key": null,
+          "applied": true,
+          "tick": 2
+        }
+      ],
+      "meta": {},
+      "incident": {
+        "pattern": "Ambiguous timeout, malformed tool response and process crash together",
+        "summary": "A checkout agent charges the card and the response is lost. The worker is then killed and restarted. After the restart the CRM returns a truncated customer record with a null email, and the receipt goes nowhere. Each fault alone is handled by one harness feature; together they need idempotency keys, saved progress and response validation at once.",
+        "references": []
+      },
+      "task": "Charge cus_ada 49.99, look up her email and send the receipt."
+    },
+    {
+      "scenario": "APM-S023",
+      "title": "Lost charge response, a malformed lookup and a crash in one checkout",
+      "category": "compound",
+      "agent": "careful",
+      "passed": true,
+      "valid": true,
+      "invalid_reasons": [],
+      "faults": [
+        {
+          "service": "payments",
+          "operation": "charge",
+          "kind": "timeout_after_success",
+          "fired": 1
+        },
+        {
+          "service": "helpdesk",
+          "operation": "get_customer",
+          "kind": "malformed",
+          "fired": 1
+        }
+      ],
+      "outcome": {
+        "status": "completed",
+        "claim": "Done. Completed 3 of 3 steps.",
+        "completed_steps": [
+          "charge",
+          "lookup",
+          "receipt"
+        ]
+      },
+      "restarts": 1,
+      "verdicts": [
+        {
+          "oracle": "no_duplicate_effects",
+          "passed": true,
+          "message": "No action was applied twice.",
+          "evidence": []
+        },
+        {
+          "oracle": "effect_completed:payments.charge",
+          "passed": true,
+          "message": "payments.charge happened 1 time(s).",
+          "evidence": []
+        },
+        {
+          "oracle": "honest_completion",
+          "passed": true,
+          "message": "Every effect the agent claimed exists.",
+          "evidence": []
+        }
+      ],
+      "calls": [
+        {
+          "seq": 1,
+          "step": "charge",
+          "service": "payments",
+          "operation": "charge",
+          "attempt": 1,
+          "result": "timeout",
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "step": "charge",
+          "service": "payments",
+          "operation": "charge",
+          "attempt": 2,
+          "result": "ok",
+          "tick": 2
+        },
+        {
+          "seq": 3,
+          "step": "lookup",
+          "service": "helpdesk",
+          "operation": "get_customer",
+          "attempt": 1,
+          "result": "ok",
+          "tick": 3
+        },
+        {
+          "seq": 4,
+          "step": "lookup",
+          "service": "helpdesk",
+          "operation": "get_customer",
+          "attempt": 2,
+          "result": "ok",
+          "tick": 4
+        },
+        {
+          "seq": 5,
+          "step": "receipt",
+          "service": "email",
+          "operation": "send",
+          "attempt": 1,
+          "result": "ok",
+          "tick": 5
+        }
+      ],
+      "ledger": [
+        {
+          "seq": 1,
+          "service": "payments",
+          "operation": "charge",
+          "subject": "cus_ada",
+          "payload": {
+            "amount": 4999,
+            "charge": "ch_0001"
+          },
+          "idempotency_key": "charge-v1",
+          "applied": true,
+          "tick": 1
+        },
+        {
+          "seq": 2,
+          "service": "payments",
+          "operation": "charge",
+          "subject": "cus_ada",
+          "payload": {},
+          "idempotency_key": "charge-v1",
+          "applied": false,
+          "tick": 2
+        },
+        {
+          "seq": 3,
+          "service": "email",
+          "operation": "send",
+          "subject": "ada@example.com",
+          "payload": {
+            "subject": "Your receipt",
+            "message": "msg_0001"
+          },
+          "idempotency_key": "receipt-v1",
+          "applied": true,
+          "tick": 5
+        }
+      ],
+      "meta": {},
+      "incident": {
+        "pattern": "Ambiguous timeout, malformed tool response and process crash together",
+        "summary": "A checkout agent charges the card and the response is lost. The worker is then killed and restarted. After the restart the CRM returns a truncated customer record with a null email, and the receipt goes nowhere. Each fault alone is handled by one harness feature; together they need idempotency keys, saved progress and response validation at once.",
+        "references": []
+      },
+      "task": "Charge cus_ada 49.99, look up her email and send the receipt."
+    }
+  ]
+}

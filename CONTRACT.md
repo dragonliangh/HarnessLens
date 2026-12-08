@@ -1,7 +1,7 @@
 # HarnessLens 契约层（CONTRACT.md）
 
 > 来源：项目基线 v2.0 第 4 节 + 第 5 节，原样合并
-> 契约版本：v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10（封板）
+> 契约版本：v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10（封板）+ v2.0.0-P1 补丁 11（P1 接入层）
 > 任何改动须开 v1.5.0 起（**语义改动**：改判定逻辑、改定盘数字、改平账结构）。
 > **文本勘误**（改文档错别字、同步伪代码与已生效实现、修正时点数字标签，不改判定结果、不改定盘数字）可走 v1.4.x 补丁。
 
@@ -614,3 +614,47 @@ v1.3.0 时点 C7-8=7，其中 5 条 hc_fail 被截走（见 §5 补丁 2「C7-2 
 **理由**：F1 衡量「实际与声明是否一致」。声明含读写、实际也含读写；只看写会让「按剧本读了」反被算多调，而「乱读无关接口」又因两侧都不计而不被捕捉。新口径贯彻一致性原则。
 
 **验证**：`pytest tests/ -q` 17 passed；`reports/core.py` smoke 断言更新为 `micro=0.9950445986124876`（1e-9）并断言 `p_denominator=502 / r_denominator=507`；`python -m cli` 退出码 0。
+
+---
+
+## 10. v2.0.0-P1 语义/架构扩展（P1 接入真实大模型）
+
+> 追加于 v1.5.0 补丁 10 之后。P1 目标：测量真实大模型（GLM）在故障、重试、崩溃恢复下的自主决策，而非脚本策略。
+> 改动面仅限**数据接入、Profile 隔离、测试边界、报告口径**；P0 的分析语义（C1~C11、C7 八桶、F1 口径、定盘数字）**完全不变**。
+
+### 实测依据（2026-12-08 单场景试点）
+
+- APM 0.2.0 原生支持 OpenAI 兼容模型：`ModelAgent` + `apm run --model`，无需自写适配器。
+- 端点 `https://open.bigmodel.cn/api/paas/v4` 可用；`glm-4.7-flash` 返回 HTTP 429（免费档拥堵），`glm-4-flash` 跑通。
+- 试点 S001：GLM 在退款超时后**再次发起退款且不带幂等键**，账本两条均 `applied=true`，最终自称 `completed`；APM oracle 直接判出 `no_duplicate_effects`、`effect_completed:payments.refund` 两条失败，`passed=false`。
+- 结论：世界模型（Toolbox / ledger / sims）、故障注入与 oracle 判定均由 APM 提供；P1 不得自建，否则与 P0 失去可比性。
+
+### 补丁 11 · 真实模型接入与 Profile 隔离
+
+**C12-1 接入方式（APM Native）**
+- P1 禁止自建 Agent 适配器或 Mock World。
+- P1 必须使用 APM 原生 CLI：`apm run --model <model> --base-url <url> --api-key-env GLM_API_KEY --trials N --temperature 0`。
+- HarnessLens 仅提供 `p1/run_glm.py` 薄包装：读取 `.env`、按场景串行调用 APM、合并为 APM 原生 `results.json`。**APM 是唯一 runner，HarnessLens 不实现 `Agent` Protocol。**
+
+**C12-2 数据 Profile 隔离**
+- 数据集分两种 Profile：
+  - `P0_REFERENCE`：5 个参考 Agent × 50 场景 × 1 次 = 250 runs。
+  - `P1_MODEL`：1 个真实模型（agent 名为 `model:<model>`）× 50 场景 × N 次 = 50N runs。
+- `tasks/results_loader.py` 的 `load()` / `load_all()` 接收 `profile` 参数，按 Profile 调整 C1/C2：
+  - `P0_REFERENCE`：agents 恰为五元、场景数 50（现状不变）。
+  - `P1_MODEL`：agents 恰为 1 个且以 `model:` 开头、场景数 50、每场景恰 N 条且 `trial` 覆盖 1..N。
+- 默认 `P0_REFERENCE`，现有 17 项测试与 `python -m cli` 行为不得改变。
+
+**C12-3 非确定性与测试边界**
+- P1 数据不参与 C11-5 双跑哈希一致性测试（真实模型无法保证字节级复现）。
+- P1 结构校验放在 `tests/p1/`：`runs == 50*N`、每场景 `trial` 齐全、schema 合法、`valid` 为 bool。
+- 非确定性统计直接复用 APM 原生 `summary.reliability`（pass@1、Wilson 95%、pass^k）；HarnessLens 不另造统计算法。
+
+**C12-4 报告动态口径**
+- 报告层（`reports/`）禁止硬编码 P0 定盘常量（170 / 248 / 178 / 30 / C7-8 的 9/9/9/9 等）。
+- 所有分母、百分比基数从当前加载的 `runs` 动态推导；P0 的历史数字只允许出现在 smoke 断言中，不得进入生产计算路径。
+- P1 中无定义的指标（C7-8 按 agent 分布、backoff 恒等式 30）显式输出 `N/A` 或“不适用于单模型场景”，禁止输出假数。
+
+**C12-5 运行治理**
+- 429 / `1305` / “访问量过大”按指数退避重试，执行串行；单场景失败不拖垮全量，已完成的场景可续跑。
+- P1 产物落在 `apm-results-glm/`，加入 `.gitignore`；模型名、base_url、trials 必须可从结果 `agent` 与 `summary.reliability` 反查。

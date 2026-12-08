@@ -92,7 +92,7 @@ C7-1 重复副作用  → C7-8 循环/重放 → C7-2 虚假完成 → C7-3 资�
 
 **为什么**：C11-5 要求「两遍 `apm run --generated-at 0` 语义哈希一致」。评估层若有任何加载期清洗（比如预先把 verdicts 反序列化成 dataclass），哈希输入就与原始 JSON 不一致。
 
-**实测**：`pytest tests/ -v` 17 passed，2.26s 跑完 17 项（含两遍 `apm run`）——**框架模式零 API 成本，CI 可以随便跑**。
+**实测**：`pytest tests/ -v` 23 passed（13 + 4 哈希 + 6 P1 Profile），约 2~4s 跑完（含两遍 `apm run`）——P0 **框架模式零 API 成本，CI 可以随便跑**；P1 才消耗真实模型调用。
 
 ## 踩过的坑
 
@@ -146,6 +146,14 @@ A：JSON 供 CI 断言（结构化、字段名与 MetricResult 一致），Markd
 
 A：v1.2.3 原口径把 `effectful:false` 的读操作排出预期集，却留在实际调用集里，导致 90 个纯净读调用被记成 FP、P 被虚压到 0.82。改为读写同进两侧后，P=1.0，F1 micro 0.8966→0.9950，宏微观差从 −0.0039 收窄到 −0.0014——说明原口径是「符号定义不对称」，不是模型能力问题。F1 因此回归到它作为「实际和声明一致性」指标的本质。
 
+**Q：P1 接真实模型时，为什么不自建 Agent 适配器和 Mock World？**
+
+A：这是 P1 最关键的一次“先验证再动手”。最初草案打算自己实现 Agent 回调、幂等账本和账户库存；实际读 APM 0.2.0 后发现它原生提供 `ModelAgent` + `apm run --model`（任意 OpenAI 兼容端点）以及 toolbox/ledger/sims/oracles。自建不仅多写几千行，更致命的是世界模型与 P0 不同源，两版数字失去可比性。最终只留 30 行薄包装（读 `.env`、调 APM、合并结果），S001 试点立刻抓到 GLM 二次退款：账本两条 `applied=true`，模型仍自称 `completed`。
+
+**Q：真实模型有随机性，结果凭什么是可信的？**
+
+A：不追求字节级复现，改用统计口径：同一场景跑 3 次，APM 原生给 pass@1、Wilson 95% 区间和 pass^k。150 runs 实测 pass@1 41.30%（[33.43%, 49.65%]），pass^3 38%；S006 同一 prompt 出现 1/3 通过，直接暴露行为不稳定。C11-5 哈希只保留给 P0 脚本基线，P1 只做结构校验（单 agent、50×N、trial 完整）。
+
 **Q：这个项目有前端展示吗？**
 
 A：有，`dashboard/app.py` 是 Streamlit 写的轻量面板，读 `python -m cli` 生成的 `out/report.json`。它只格式化、不重算，所以和 CLI 报告永远同源同数：四指标卡、C7 八桶环形图、backoff 三桶、divergence 分歧、AC 三值分布都能直接演示，面试时可用来直观呈现「假通过」和「循环重放」的分布。
@@ -165,7 +173,19 @@ A：有，`dashboard/app.py` 是 Streamlit 写的轻量面板，读 `python -m c
 | backoff | n1=0 / n2=5 / n3=6 / violation=19 |
 | silent_effect | 30 条 / 15 run（含 6 条 passed=True） |
 | divergence | 7 种 kind，total 14（全为 pass_with_c5_hit） |
-| C11 验收 | 17 pytest（13 C11-1~4/6~8 + 4 C11-5 哈希） |
+| C11 验收 | 23 pytest（13 C11-1~4/6~8 + 4 C11-5 哈希 + 6 P1 Profile） |
+
+**P1（glm-4-flash，150 runs）**：
+
+| 项 | 值 |
+|---|---|
+| PASS / FAIL / invalid | 57 / 81 / 12 |
+| pass@1 / Wilson 95% | 41.30% / [33.43%, 49.65%] |
+| pass^3 | 38%（19/50 场景三次全过） |
+| F1 micro / macro | 0.9655 / 0.9723 |
+| C7 | sum=87；C7-1=51 / C7-5=12 / C7-4=6 / C7-8=6 / C7-2=6 + C7-2b 3 |
+| backoff | n1=3 / n2=0 / n3=15 / violation=0（18 条） |
+| 典型行为 | S001 3/3 二次退款；S005 3/3 判 PASS 但模型自称 failed；S006 1/3 通过 |
 
 ## 已知限制（诚实清单）
 

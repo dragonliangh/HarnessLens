@@ -35,3 +35,10 @@ out*/
 # Streamlit 本地配置与缓存
 .streamlit/
 
+
+# P1 GLM 产物
+apm-results-glm/
+apm-results-glm-pilot/
+
+out-p1/
+apm-results-glm-run.log

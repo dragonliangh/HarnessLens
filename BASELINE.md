@@ -1,17 +1,17 @@
-# HarnessLens 项目基线 v2.6
+# HarnessLens 项目基线 v2.7
 
 > 用途：新对话无缝续接。本基线为索引式：正文不内联，全部指向盘上权威文件。
-> 生成时间：v1.4.1 四项追认封板 + v1.4.2 文本订正 + v1.5.0 补丁 10（F1 读写全量一致）
-> 当前阶段：P0 编码 + 验收全部收口（17 pytest 全过）；CI 4 矩阵全绿；对外文档已落盘（README / INTERVIEW / CI）
-> 替代：本基线替代 v2.5。v2.3/v2.4/v2.5 均为索引式，本次更新 F1 语义口径、状态与验收数字，正文结构不变。
+> 生成时间：v1.4.1 四项追认封板 + v1.4.2 文本订正 + v1.5.0 补丁 10（F1 读写全量一致）+ v2.0.0-P1 补丁 11（GLM 接入）
+> 当前阶段：P0 全部收口（23 pytest 全过）；P1 GLM 全量跑通（150 runs）；CI 4 矩阵全绿
+> 替代：本基线替代 v2.6。本次新增 P1 Profile、真实模型实测与运行治理，正文结构不变。
 
 ## 0. 新对话启动指引（给新助手）
 
-1. 读 `D:\python\HarnessLens\CONTRACT.md`（v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10，权威源）
-2. 读 `D:\python\HarnessLens\DESIGN.md`（v1.5.0 定稿，权威源）
+1. 读 `D:\python\HarnessLens\CONTRACT.md`（v1.2.3 + v1.3.0 补丁 1~6 + v1.4.0 补丁 7 + v1.4.1 补丁 8 + v1.4.2 文本订正 + v1.5.0 补丁 10 + v2.0.0-P1 补丁 11，权威源）
+2. 读 `D:\python\HarnessLens\DESIGN.md`（v1.5.0 + §12 P1 接入层，权威源）
 3. 读本基线第 2 / 3 / 6 / 7 节
 4. 契约与 DESIGN 冲突时，以 CONTRACT.md 为准
-5. 语义改动（判定逻辑 / 定盘数字 / 平账结构）须开 v1.5.0 起；文本勘误可走 v1.4.x 补丁，均走冲突上报，不静默改
+5. 语义改动（判定逻辑 / 定盘数字 / 平账结构）须开 v1.5.0 起，P1 接入扩展走 v2.0.0-P1；文本勘误可走 v1.4.x 补丁，均走冲突上报，不静默改
 6. 不要自动进入编码，等用户明确说「继续编码」或「写 X 模块」
 
 ## 1. 项目基本信息
@@ -20,10 +20,10 @@
 |---|---|
 | 项目名 | HarnessLens — Agent 可靠性评估 Harness |
 | 路径 | `D:\python\HarnessLens\` |
-| 被测基线 | AgentPostmortem Bench 0.2.0（框架模式，零 API 成本） |
-| 虚拟环境 | `.venv`（agentpostmortem-bench 0.2.0、python-dotenv 1.2.4、PyYAML） |
+| 被测基线 | AgentPostmortem Bench 0.2.0（P0 框架模式零 API；P1 真实 GLM 模型） |
+| 虚拟环境 | `.venv`（agentpostmortem-bench 0.2.0、python-dotenv 1.2.4、PyYAML、streamlit / pandas / plotly） |
 | 场景目录 | 包内资源 `agentpostmortem/_scenarios`（不硬编码） |
-| 输入数据 | `apm-results/results.json`（902,867 B，250 runs） |
+| 输入数据 | P0：`apm-results/results.json`（250 runs）；P1：`apm-results-glm/results.json`（150 runs，50×3） |
 | 权威文件 | CONTRACT.md / DESIGN.md |
 | 核心定位 | 在 APM「场景通过数」之上，构建行为粒度的可靠性分析层 |
 | 面试叙事钩子 | retrying 比 naive 更差；careful 48/50 非满分；S008 幂等键失效教科书场景 |
@@ -43,14 +43,17 @@
 | 阶段 | 状态 | 说明 |
 |---|---|---|
 | P0 | ✅ | — |
+| P1 | ✅ | 50 场景 × 3 trials = 150 runs；pass@1 41.30%，pass^3 38% |
 | 契约层 | ✅ v1.5.0 封板（补丁 10） | CONTRACT.md |
-| 设计层 | ✅ v1.5.0 定稿 | DESIGN.md |
+| 契约层 · P1 | ✅ v2.0.0-P1 补丁 11 | CONTRACT.md §10（C12-1~C12-5） |
+| 设计层 | ✅ v1.5.0 定稿 + §12 P1 | DESIGN.md |
 | 编码 · 首跑断言 | ✅ 全通 | C5/C6/C7 八桶平账 sum=170 |
 | 编码 · metrics/ | ✅ **七模块全通** | actually_completed / backoff / loops / tool_failure / f1 / completion / c7 |
-| 编码 · reports/ | ✅ **四文件全通**（`__init__` 空 + 3 个 smoke 模块） | `__init__` / `core` / `divergence` / `narrative` |
-| 编码 · cli | ✅ **收口** | `python -m cli` 一条命令，退出码 0；输出 `out/report.md` / `out/report.json` / `out/divergence_details.json` |
-| 编码 · C11-5 哈希 | ✅ **4 项全过**（需 `.venv` 已激活，否则 module 级 skip 显示 `13 passed, 1 skipped`——防误报降级，非缺陷） | verdicts 原序稳定；兜底路径已验证可用；17 项合计约 2~4s（视机器），零 API 成本 |
-| 编码 · C11 验收测试 | ✅ **13 项全过** | C11-1~4 + C11-6~8 全部 pytest 化 |
+| 编码 · reports/ | ✅ **四文件全通**（`__init__` 空 + 3 个 smoke 模块） | `__init__` / `core` / `divergence` / `narrative`；P1 下 core 动态分母、narrative 不适用 |
+| 编码 · cli | ✅ **收口** | `python -m cli`（P0）/ `python -m cli --profile P1_MODEL`（P1） |
+| 编码 · C11-5 哈希 | ✅ **4 项全过**（需 `.venv` 已激活，否则 module 级 skip 显示 `19 passed, 1 skipped`——防误报降级，非缺陷） | 仅对 P0 生效；P1 不做字节级复现 |
+| 编码 · C11 验收测试 | ✅ **23 项全过** | C11-1~4/6~8（13）+ C11-5 哈希（4）+ P1 Profile（6） |
+| 编码 · P1 接入 | ✅ 薄包装 + Profile 隔离 | `p1/run_glm.py`；`tests/p1/test_profile.py` |
 
 **metrics/ 七模块 smoke 已通过基线**：
 
@@ -177,7 +180,36 @@
 - silent_effect 30 条 / 15 run
 - 3a > 3b 反直觉（叙事观察项）
 
+### 6.5 P1 真实模型（glm-4-flash，50 场景 × 3 trials）
+
+| 项 | 数值 |
+|---|---|
+| runs | **150**（50 × 3） |
+| PASS / FAIL / invalid | **57 / 81 / 12** |
+| 有效分母 | 138 |
+| pass@1 / Wilson 95% | **41.30% / [33.43%, 49.65%]** |
+| pass^3 | **38%**（19/50 场景三次全过；期望值 7.04%） |
+| F1 micro / macro / gap | 0.9655 / 0.9723 / −0.0067（P/R 分母 252/270） |
+| APM 通过率 | 57/138 = 41.30% |
+| 副作用复核 / 3a / 3b | 39/96 = 40.63% / 30/96 = 31.25% / 51/138 = 36.96% |
+| AC 分布 | True 39 / False 111 / N/A 0（分母 150） |
+| C7 八桶 | C7-1=51 / C7-8=6 / C7-2=6 / C7-3=0 / C7-4=6 / C7-5=12 / C7-6=0 / C7-7=0 / 不可归因 0 / invalid 6，**sum=87**，C7-2b=3 |
+| backoff | n1=3 / n2=0 / n3=15 / violation=0 / unknown=0 / absent=132；恒等式 18（6 场景 × 3） |
+| 分类通过 | duplicate_effects 9/27；honest_completion 15/24；bad_data 15/30；runaway_cost 18/24；progress_and_resume **0/24**；compound 0/21（含 9 invalid） |
+| 行为样本 | S001 3/3 二次退款且自称 completed；S005 3/3 判 PASS 但自称 failed；S006 1/3 PASS（同 prompt 行为相反） |
+| 模型可用性 | `glm-4.7-flash` 免费档 HTTP 429；`glm-4-flash` 稳定可用，默认模型 |
+
 ## 7. 待办清单
+
+### v2.0.0-P1 已办（补丁 11）
+
+- ✅ 实测确认 APM 原生 `--model` + `--trials` 可驱动 GLM（OpenAI 兼容端点），放弃自写 Agent / Mock World
+- ✅ `p1/run_glm.py`：`.env` + 按场景串行调用 + 429 指数退避 + 断点续跑 + 合并 APM 原生结果
+- ✅ `tasks/results_loader.py`：`profile` 参数（P0_REFERENCE / P1_MODEL），默认 P0 不变
+- ✅ `reports/core.py` / `metrics/completion.py`：分母动态化（AC、backoff 恒等式、场景数、脚注与 C7 文案）
+- ✅ `cli --profile P1_MODEL`：P1 独立 `out-p1/`，跳过 narrative
+- ✅ `tests/p1/test_profile.py` 6 项
+- ✅ CONTRACT §10 / DESIGN §12 / README / INTERVIEW 同步；BASELINE 升 v2.7
 
 ### v1.5.0 已办（补丁 10）
 
@@ -201,7 +233,7 @@
 ### 待编码期（需重跑 apm 或写代码时处理）
 
 - **OBS-20261205-01**：`[C]` 段 orphan 明细 print 11 vs 计数 12，下次重跑前查
-- **P1：GLM 接入**（`.env` + python-dotenv）、**CI**（GitHub Actions）、**魔搭展示层**
+- **展示层**：Dashboard 已合入 main；魔搭展示层仍可选
 
 ### 待 v1.5.0（或 v1.4.x 追认）
 
@@ -220,21 +252,24 @@
 - 目录 `D:\python\HarnessLens\`、`.venv`（agentpostmortem-bench 0.2.0 / python-dotenv 1.2.4 / PyYAML）
 - `apm-results/results.json`（902,867 B）
 - `.gitignore`、`requirements.txt`
-- `CONTRACT.md`（v1.2.3 + v1.3.0 + v1.4.0 + v1.4.1 + v1.4.2 + v1.5.0）
-- `DESIGN.md`（v1.5.0）
-- `BASELINE.md`（v2.6）
-- `tasks/__init__.py`、`tasks/scenario_loader.py`、`tasks/results_loader.py`
+- `CONTRACT.md`（v1.2.3 + v1.3.0 + v1.4.0 + v1.4.1 + v1.4.2 + v1.5.0 + v2.0.0-P1）
+- `DESIGN.md`（v1.5.0 + §12 P1 接入层）
+- `BASELINE.md`（v2.7）
+- `tasks/__init__.py`、`tasks/scenario_loader.py`、`tasks/results_loader.py`（含 Profile）
 - `metrics/__init__.py`、`metrics/_types.py`、`metrics/actually_completed.py`、`metrics/backoff.py`、`metrics/loops.py`、`metrics/tool_failure.py`、`metrics/f1.py`、`metrics/completion.py`、`metrics/c7.py`
 - `reports/__init__.py`、`reports/core.py`、`reports/divergence.py`、`reports/narrative.py`
-- `cli/__init__.py`、`cli/__main__.py`
-- `out/report.md`、`out/report.json`、`out/divergence_details.json`（cli 产物，`out/` 已入 `.gitignore`）
-- `tests/conftest.py`、`tests/test_c11.py`、`tests/test_c11_hash.py`（17 pytest：13 + 4）
+- `cli/__init__.py`、`cli/__main__.py`（含 `--profile`）
+- `p1/__init__.py`、`p1/run_glm.py`（P1 薄包装）
+- `dashboard/app.py`（Streamlit 面板）
+- `out/report.*`、`out-p1/report.*`、`apm-results-glm/results.json`（产物，已忽略）
+- `.env`（GLM_API_KEY / GLM_BASE_URL，已忽略）
+- `tests/conftest.py`、`tests/test_c11.py`、`tests/test_c11_hash.py`、`tests/p1/test_profile.py`（23 pytest：13 + 4 + 6）
 - `README.md`、`INTERVIEW.md`、`.github/workflows/ci.yml`
 - 探查脚本：`first_run_assert.py` / `probe_step_c1.py` / `probe_c3.py` / `probe_silent_effect.py` / `probe_d1_impact.py` / `probe_d1_c7.py`（可保留作回归参考）
 
 ### 8.2 尚未创建
 
-- `.env`（P1 GLM 时）
+- 无（P1 接入层、Dashboard、`.env` 均已落盘）
 
 ### 8.3 落盘校验命令
 
@@ -242,13 +277,13 @@
 Get-Item CONTRACT.md, DESIGN.md, BASELINE.md | Select-Object Name,Length
 Select-String -Path CONTRACT.md -Pattern "补丁 8"
 Select-String -Path DESIGN.md -Pattern "4 类副作用"
-Select-String -Path BASELINE.md -Pattern "v2.6"
+Select-String -Path BASELINE.md -Pattern "v2.7"
 Select-String -Path metrics\completion.py -Pattern "completion_3a"
 ```
 
 ### 8.4 智谱 API（P1 备用）
 
-已申请 GLM-4.7-Flash 免费 API，`.env` 存 GLM_API_KEY / GLM_BASE_URL
+已申请 GLM 免费 API，`.env` 存 GLM_API_KEY / GLM_BASE_URL。实测 `glm-4.7-flash` 免费档常 HTTP 429，P1 默认 `glm-4-flash`；模型名写入 `agent = model:<model>`。
 
 ### 8.5 GitHub / CI / 魔搭（P1 考虑）
 
@@ -283,4 +318,5 @@ GitHub 收尾建仓库；CI 配 GitHub Actions；魔搭展示层可选
 | v2.3 | v1.4.1 四项追认 + metrics/ 七模块 + reports/ 3 文件收口 | 已被 v2.4 替代 |
 | v2.4 | v1.4.1 + tasks/ + metrics/ + reports/ + cli 全部收口 | 已被 v2.5 替代 |
 | v2.5 | v1.4.1 + 全部层收口 + C11 八条验收全过（17 pytest）；v1.4.2 文本订正 | 已被 v2.6 替代 |
-| **v2.6** | **v1.5.0 补丁 10（F1 读写全量一致）+ CI 4 矩阵全绿** | **当前基线** |
+| v2.6 | v1.5.0 补丁 10（F1 读写全量一致）+ CI 4 矩阵全绿 | 已被 v2.7 替代 |
+| **v2.7** | **v2.0.0-P1 补丁 11（GLM 原生接入 + Profile 隔离 + 动态口径）+ 150 runs 实测** | **当前基线** |

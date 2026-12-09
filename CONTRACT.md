@@ -173,7 +173,7 @@ for run in {passed=false ∧ valid}:              # 168 条
 - **C7-8 循环/重放（v1.3.0 新增）**：命中 C5 ∧ 不命中 C7-1。位置 C7-1 之后、C7-2 之前。证据指针：attempt 序列 + ledger applied 计数 + C5 桶编号。
 
 - **C7-2 虚假完成**：HC 失败 ∧ claim_completed。无 HC verdict 两情形：未声明→跳过；声明无 verdict→记 `hc_no_verdict` 跳过。
-  - **C7-2b 子分类（v1.4.0，报告层标记，不进平账）**：C7-2 内若 ledger 存在 `applied=true` 且 `(service, operation) not in expected` 的条目，标 `C7-2b`（plan 外操作导致的虚假完成）。判定：`C7-2 命中 ∧ ∃ ledger.applied=true 且 (s,o) ∉ expected`。当前共 12 条（S009/S032/S048 各 4 agent：naive/retrying/idempotent/durable）。用于面试叙事透明呈现「根因是工具选择错误，但被 C7-2 前置截走」。不进平账，仅作报告层辅助标记。
+  - **C7-2b 子分类（v1.4.0，报告层标记，不进平账）**：C7-2 内若 ledger 存在 `applied=true` 且 `(service, operation) not in expected` 的条目，标 `C7-2b`（plan 外操作导致的虚假完成）。判定：`C7-2 命中 ∧ ∃ ledger.applied=true 且 (s,o) ∉ expected`。当前共 12 条（S009/S032/S048 各 4 agent：naive/retrying/idempotent/durable）。用于报告中透明呈现「根因是工具选择错误，但被 C7-2 前置截走」。不进平账，仅作报告层辅助标记。
 
 - **C7-3 资源失控**：**仅 `bounded_calls` ∨ `cost_within_budget`**（v1.3.0 删"消费 C5 attempt"，链序不可达）。v1.4.0 性质区分：C7-3 为真空桶（无 run 满足判据），C7-6 为链序截走型空桶（有 run 满足判据但被前序桶截走）。两者均为 0，但语义不同。
 

@@ -282,7 +282,7 @@ kind 枚举（7 个）：`apm_pass_we_duplicate` / `passed_non_bool` / `hc_no_ve
 
 【编码期断言】此数非 0，不许静默丢
 
-**v1.4.0 新增（C7-2b 子分类，报告层标记）**：报告层新增 `C7-2b` 标记，用于标识 C7-2 中根因为 plan 外操作的 run。判定：`C7-2 命中 ∧ ∃ ledger.applied=true 且 (s,o) ∉ expected`。当前共 12 条（S009/S032/S048 各 4 agent：naive/retrying/idempotent/durable）。不进平账，仅用于面试叙事透明度（「根因是工具选择错误，但被 C7-2 前置截走」）。
+**v1.4.0 新增（C7-2b 子分类，报告层标记）**：报告层新增 `C7-2b` 标记，用于标识 C7-2 中根因为 plan 外操作的 run。判定：`C7-2 命中 ∧ ∃ ledger.applied=true 且 (s,o) ∉ expected`。当前共 12 条（S009/S032/S048 各 4 agent：naive/retrying/idempotent/durable）。不进平账，仅用于报告中透明呈现「根因是工具选择错误，但被 C7-2 前置截走」。
 
 ## 8. 依赖
 

@@ -26,7 +26,7 @@
 | 输入数据 | P0：`apm-results/results.json`（250 runs）；P1：`apm-results-glm/results.json`（150 runs，50×3） |
 | 权威文件 | CONTRACT.md / DESIGN.md |
 | 核心定位 | 在 APM「场景通过数」之上，构建行为粒度的可靠性分析层 |
-| 面试叙事钩子 | retrying 比 naive 更差；careful 48/50 非满分；S008 幂等键失效教科书场景 |
+| 核心观察 | retrying 比 naive 更差；careful 48/50 非满分；S008 幂等键失效教科书场景 |
 
 ## 2. 工作约定摘要
 
@@ -209,13 +209,12 @@
 - ✅ `reports/core.py` / `metrics/completion.py`：分母动态化（AC、backoff 恒等式、场景数、脚注与 C7 文案）
 - ✅ `cli --profile P1_MODEL`：P1 独立 `out-p1/`，跳过 narrative
 - ✅ `tests/p1/test_profile.py` 6 项
-- ✅ CONTRACT §10 / DESIGN §12 / README / INTERVIEW 同步；BASELINE 升 v2.7
+- ✅ CONTRACT §10 / DESIGN §12 / README 同步；BASELINE 升 v2.7
 
 ### v1.5.0 已办（补丁 10）
 
 - ✅ C4 F1 读写全量一致：`metrics/f1.py` 撤销 `effectful:false` 读排除；`report/core.py` 断言更新为 micro=0.9950 / P 分母 502 / R 分母 507
 - ✅ CONTRACT §C4 原文标注撤销 + §9 补丁 10 定盘（P=1.0 R=0.9901 micro=0.9950 macro=0.9964 gap=−0.0014）
-- ✅ INTERVIEW 新增「F1 为什么把读操作也算进预期调用」+ 数字速查同步
 - ✅ 6 文件版本串同步 v1.5.0；BASELINE 升 v2.6
 
 ### v1.4.1 已办
@@ -264,7 +263,7 @@
 - `out/report.*`、`out-p1/report.*`、`apm-results-glm/results.json`（产物，已忽略）
 - `.env`（GLM_API_KEY / GLM_BASE_URL，已忽略）
 - `tests/conftest.py`、`tests/test_c11.py`、`tests/test_c11_hash.py`、`tests/p1/test_profile.py`（23 pytest：13 + 4 + 6）
-- `README.md`、`INTERVIEW.md`、`.github/workflows/ci.yml`
+- `README.md`、`.github/workflows/ci.yml`
 - 探查脚本：`first_run_assert.py` / `probe_step_c1.py` / `probe_c3.py` / `probe_silent_effect.py` / `probe_d1_impact.py` / `probe_d1_c7.py`（可保留作回归参考）
 
 ### 8.2 尚未创建

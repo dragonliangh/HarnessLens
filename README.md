@@ -29,7 +29,7 @@ HarnessLens 读 `results.json` 的 `runs[]` 原始轨迹（calls / ledger / verd
 | **C7 八桶平账** | `C7-1=47 / C7-8=36 / C7-2=51 / C7-5=27 / C7-7=7` + 2 invalid = 170 passed=false，**误差 0** |
 | **完成率双列反直觉** | 3a=34.27%（61/178，声明了副作用 oracle）> 3b=31.05%（77/248，全量）。3a 是 3b 的子集，两率不可直接比较 |
 
-**面试钩子**：如果面试官问「你怎么评估一个 Agent 靠不靠谱」，答案不是「看通过率」，而是「看通过率之下的行为轨迹——retrying 因为重试次数多反而更危险，careful 的满分之下藏着三次 plan 外调用」。
+**核心观察**：评估一个 Agent 靠不靠谱，不能只看通过率，要看通过率之下的行为轨迹——retrying 因为重试次数多反而更危险，careful 的满分之下藏着三次 plan 外调用。
 
 ## 架构
 
@@ -121,8 +121,6 @@ pytest tests/ -v
 
 P0 测的是脚本策略；P1 用真实模型跑同一批场景、同一个世界模型、同一套 oracle。APM 原生 `--model` + `--trials` 直接接管，HarnessLens 只做薄包装与 Profile 隔离。
 
-> 完整过程、决策、命令与代码讲解：[`docs/P1_HANDOVER.md`](docs/P1_HANDOVER.md)；全量代码附录：[`docs/P1_CODE.md`](docs/P1_CODE.md)。
-
 ```powershell
 # 3 次采样，50 场景 × 3 = 150 runs（免费模型，约 20 分钟）
 python -m p1.run_glm --trials 3
@@ -196,7 +194,6 @@ HarnessLens/
 ├── CONTRACT.md            契约 v1.2.3 + … + v1.5.0 + v2.0.0-P1
 ├── DESIGN.md              设计层 v1.5.0 + §12 P1 接入层
 ├── BASELINE.md            当前基线 v2.7（新对话无缝续接）
-├── INTERVIEW.md           面试叙事
 ├── requirements.txt
 ├── .gitignore
 ├── tasks/                 任务层 + 接入层
@@ -234,4 +231,3 @@ HarnessLens/
 - [`CONTRACT.md`](CONTRACT.md) — 11 条契约 + 10 个版本补丁（权威源）
 - [`DESIGN.md`](DESIGN.md) — 组件边界、数据结构、已知坑清单
 - [`BASELINE.md`](BASELINE.md) — 项目基线 v2.7（含全部实测数字与待办）
-- [`INTERVIEW.md`](INTERVIEW.md) — 面试叙事（三个钩子 + 设计决策 + 常见追问）

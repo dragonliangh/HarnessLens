@@ -121,6 +121,8 @@ pytest tests/ -v
 
 P0 测的是脚本策略；P1 用真实模型跑同一批场景、同一个世界模型、同一套 oracle。APM 原生 `--model` + `--trials` 直接接管，HarnessLens 只做薄包装与 Profile 隔离。
 
+> 完整过程、决策、命令与代码讲解：[`docs/P1_HANDOVER.md`](docs/P1_HANDOVER.md)；全量代码附录：[`docs/P1_CODE.md`](docs/P1_CODE.md)。
+
 ```powershell
 # 3 次采样，50 场景 × 3 = 150 runs（免费模型，约 20 分钟）
 python -m p1.run_glm --trials 3
